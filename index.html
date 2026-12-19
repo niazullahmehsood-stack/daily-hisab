@@ -3,1395 +3,540 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Daily Hisab — Global Business Accounting</title>
-  <!-- Tailwind CSS -->
+  <title>Daily Hisab – Global Business Accounting</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#ea580c" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('sw.js').catch(() => {});
+      });
+    }
+  </script>
   <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & Noto Sans Arabic -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet" />
-  <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
-    :root {
-      --font-sans: 'Inter', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif;
-    }
-    body {
-      font-family: var(--font-sans);
-      background-color: #f3f4f6;
-      -webkit-tap-highlight-color: transparent;
-    }
-    /* Custom scrollbar */
-    ::-webkit-scrollbar {
-      width: 4px;
-      height: 4px;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #d1d5db;
-      border-radius: 9999px;
-    }
-    /* Mobile App Container feel on desktop */
-    .app-shell {
-      max-width: 480px;
-      min-height: 100vh;
-      margin: 0 auto;
-      background: #f9fafb;
-      position: relative;
-      box-shadow: 0 10px 40px rgba(0, 0, 0, 0.12);
-    }
-    /* Smooth slide animations */
-    .fade-in {
-      animation: fadeIn 0.2s ease-out;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(6px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    /* Print stylesheet for PDF statements & invoices */
+    :root { --font-sans: 'Inter', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif; }
+    body { font-family: var(--font-sans); background: #f3f4f6; -webkit-tap-highlight-color: transparent; }
+    .app-shell { max-width: 480px; min-height: 100vh; margin: 0 auto; background: #f9fafb; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.12); padding-bottom: 120px; }
+    ::-webkit-scrollbar { width: 4px; height: 4px; }
+    ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 9999px; }
     @media print {
-      body { background: #ffffff !important; }
       .no-print { display: none !important; }
-      .app-shell { max-width: 100% !important; box-shadow: none !important; }
-      .print-only { display: block !important; }
+      .app-shell { box-shadow: none; max-width: 100%; padding-bottom: 0; }
     }
-    .print-only { display: none; }
-    /* RTL helper for directional icons */
-    [dir="rtl"] .rtl-flip { transform: scaleX(-1); }
   </style>
 </head>
-<body class="text-gray-800 antialiased">
-
-  <!-- PIN LOCK OVERLAY -->
-  <div id="pinLockOverlay" class="fixed inset-0 z-50 hidden bg-orange-600 flex flex-col items-center justify-center p-6 text-white no-print">
-    <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center mb-4">
-      <i data-lucide="lock" class="w-8 h-8"></i>
+<body>
+<div class="app-shell" id="app">
+  <!-- Header -->
+  <header class="bg-gradient-to-r from-orange-600 to-orange-500 text-white px-4 pt-4 pb-16 rounded-b-3xl shadow-md no-print">
+    <div class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center font-extrabold text-lg">DH</div>
+        <div>
+          <h1 class="font-bold text-base leading-tight" data-i18n="appName">Daily Hisab</h1>
+          <p class="text-[11px] text-orange-100" data-i18n="subtitle">Global Business Ledger</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-1.5">
+        <button onclick="openModal('proModal')" class="bg-amber-400 text-gray-900 text-[11px] font-bold px-2.5 py-1 rounded-full shadow flex items-center gap-1">
+          <span>👑</span> <span id="proBadgeText">PRO</span>
+        </button>
+        <button onclick="openModal('settingsModal')" class="p-2 rounded-full bg-white/15 hover:bg-white/25" title="Settings">
+          <i data-lucide="settings" class="w-4 h-4"></i>
+        </button>
+      </div>
     </div>
-    <h2 class="text-2xl font-bold mb-1" data-i18n="appTitle">Daily Hisab</h2>
-    <p class="text-orange-100 text-sm mb-6" data-i18n="enterPin">Enter 4-digit PIN to unlock</p>
-    <div class="flex gap-3 mb-6" id="pinDots">
-      <div class="w-4 h-4 rounded-full border-2 border-white"></div>
-      <div class="w-4 h-4 rounded-full border-2 border-white"></div>
-      <div class="w-4 h-4 rounded-full border-2 border-white"></div>
-      <div class="w-4 h-4 rounded-full border-2 border-white"></div>
-    </div>
-    <p id="pinError" class="text-xs bg-red-800/60 px-3 py-1 rounded-full mb-4 hidden"></p>
-    <div class="grid grid-cols-3 gap-4 max-w-[260px] w-full">
-      <button onclick="pinKey('1')" class="h-14 rounded-2xl bg-white/15 hover:bg-white/25 text-xl font-semibold active:scale-95 transition">1</button>
-      <button onclick="pinKey('2')" class="h-14 rounded-2xl bg-white/15 hover:bg-white/25 text-xl font-semibold active:scale-95 transition">2</button>
-      <button onclick="pinKey('3')" class="h-14 rounded-2xl bg-white/15 hover:bg-white/25 text-xl font-semibold active:scale-95 transition">3</button>
-      <button onclick="pinKey('4')" class="h-14 rounded-2xl bg-white/15 hover:bg-white/25 text-xl font-semibold active:scale-95 transition">4</button>
-      <button onclick="pinKey('5')" class="h-14 rounded-2xl bg-white/15 hover:bg-white/25 text-xl font-semibold active:scale-95 transition">5</button>
-      <button onclick="pinKey('6')" class="h-14 rounded-2xl bg-white/15 hover:bg-white/25 text-xl font-semibold active:scale-95 transition">6</button>
-      <button onclick="pinKey('7')" class="h-14 rounded-2xl bg-white/15 hover:bg-white/25 text-xl font-semibold active:scale-95 transition">7</button>
-      <button onclick="pinKey('8')" class="h-14 rounded-2xl bg-white/15 hover:bg-white/25 text-xl font-semibold active:scale-95 transition">8</button>
-      <button onclick="pinKey('9')" class="h-14 rounded-2xl bg-white/15 hover:bg-white/25 text-xl font-semibold active:scale-95 transition">9</button>
-      <button onclick="pinClear()" class="h-14 rounded-2xl bg-white/10 hover:bg-white/20 text-xs font-semibold active:scale-95 transition flex items-center justify-center">CLR</button>
-      <button onclick="pinKey('0')" class="h-14 rounded-2xl bg-white/15 hover:bg-white/25 text-xl font-semibold active:scale-95 transition">0</button>
-      <button onclick="pinBack()" class="h-14 rounded-2xl bg-white/10 hover:bg-white/20 active:scale-95 transition flex items-center justify-center"><i data-lucide="delete" class="w-5 h-5"></i></button>
-    </div>
-  </div>
 
-  <!-- TOAST NOTIFICATION -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] bg-gray-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-xl hidden fade-in no-print"></div>
-
-  <!-- MAIN APP SHELL -->
-  <div class="app-shell flex flex-col">
-
-    <!-- ==================== HOME VIEW ==================== -->
-    <div id="homeView" class="flex flex-col flex-1 pb-28">
-      <!-- Top Orange Header -->
-      <header class="bg-gradient-to-r from-orange-600 to-orange-500 text-white px-4 pt-4 pb-14 rounded-b-3xl shadow-md no-print">
-        <div class="flex items-center justify-between gap-2 mb-3">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="w-9 h-9 bg-white/20 rounded-xl flex items-center justify-center shrink-0">
-              <i data-lucide="book-open" class="w-5 h-5"></i>
-            </div>
-            <div class="min-w-0">
-              <h1 class="font-bold text-lg leading-tight truncate" data-i18n="appTitle">Daily Hisab</h1>
-              <p id="businessNameLabel" class="text-[11px] text-orange-100 truncate">My Business Ledger</p>
-            </div>
-          </div>
-
-          <div class="flex items-center gap-1.5 shrink-0">
-            <!-- PRO Badge -->
-            <button onclick="openProModal()" id="proBadgeBtn" class="bg-amber-400 hover:bg-amber-300 text-gray-900 text-[11px] font-extrabold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm active:scale-95 transition">
-              <i data-lucide="crown" class="w-3.5 h-3.5"></i>
-              <span id="proBadgeText">PRO</span>
-            </button>
-            <!-- Hide Balance Eye Icon -->
-            <button onclick="toggleHideBalance()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition" title="Hide/Show Balance">
-              <i id="eyeIcon" data-lucide="eye" class="w-4 h-4"></i>
-            </button>
-            <!-- Settings Icon -->
-            <button onclick="openModal('settingsModal')" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition" title="Settings">
-              <i data-lucide="settings" class="w-4 h-4"></i>
-            </button>
-          </div>
-        </div>
-
-        <!-- Quick Language & Currency Selectors -->
-        <div class="flex items-center gap-2 mt-2">
-          <div class="flex items-center bg-white/15 rounded-xl px-2 py-1 text-xs flex-1">
-            <i data-lucide="globe" class="w-3.5 h-3.5 text-orange-100 mr-1.5 shrink-0"></i>
-            <select id="quickLangSelect" onchange="changeLanguage(this.value)" class="bg-transparent text-white text-xs font-medium w-full focus:outline-none cursor-pointer">
-              <option value="en" class="text-gray-800">English</option>
-              <option value="ur" class="text-gray-800">اردو (Urdu)</option>
-              <option value="ar" class="text-gray-800">العربية (Arabic)</option>
-              <option value="hi" class="text-gray-800">हिन्दी (Hindi)</option>
-              <option value="es" class="text-gray-800">Español</option>
-              <option value="fr" class="text-gray-800">Français</option>
-            </select>
-          </div>
-          <div class="flex items-center bg-white/15 rounded-xl px-2 py-1 text-xs flex-1">
-            <i data-lucide="coins" class="w-3.5 h-3.5 text-orange-100 mr-1.5 shrink-0"></i>
-            <select id="quickCurrSelect" onchange="changeCurrency(this.value)" class="bg-transparent text-white text-xs font-medium w-full focus:outline-none cursor-pointer">
-              <option value="SAR" class="text-gray-800">SAR (ر.س)</option>
-              <option value="PKR" class="text-gray-800">PKR (Rs)</option>
-              <option value="USD" class="text-gray-800">USD ($)</option>
-              <option value="AED" class="text-gray-800">AED (د.إ)</option>
-              <option value="INR" class="text-gray-800">INR (₹)</option>
-              <option value="BDT" class="text-gray-800">BDT (৳)</option>
-              <option value="EUR" class="text-gray-800">EUR (€)</option>
-              <option value="GBP" class="text-gray-800">GBP (£)</option>
-            </select>
-          </div>
-        </div>
-      </header>
-
-      <!-- Floating Summary Card -->
-      <section class="px-4 -mt-10 no-print">
-        <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-4">
-          <div class="grid grid-cols-2 divide-x divide-gray-100 rtl:divide-x-reverse">
-            <div class="pr-3 rtl:pr-0 rtl:pl-3 text-center">
-              <p class="text-[11px] font-medium text-gray-500 uppercase tracking-wide" data-i18n="totalReceivables">You Will Get</p>
-              <p id="totalReceivables" class="text-lg font-extrabold text-emerald-600 mt-1 truncate">0.00</p>
-              <span class="inline-block mt-1 text-[10px] font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full" data-i18n="receivables">Receivables</span>
-            </div>
-            <div class="pl-3 rtl:pl-0 rtl:pr-3 text-center">
-              <p class="text-[11px] font-medium text-gray-500 uppercase tracking-wide" data-i18n="totalPayables">You Will Give</p>
-              <p id="totalPayables" class="text-lg font-extrabold text-rose-600 mt-1 truncate">0.00</p>
-              <span class="inline-block mt-1 text-[10px] font-semibold bg-rose-50 text-rose-700 px-2 py-0.5 rounded-full" data-i18n="payables">Payables</span>
-            </div>
-          </div>
-
-          <!-- Quick Action Module Icons -->
-          <div class="grid grid-cols-5 gap-1.5 mt-4 pt-3 border-t border-gray-100">
-            <button onclick="openModule('cashbook')" class="flex flex-col items-center gap-1 p-1.5 rounded-xl hover:bg-orange-50 active:scale-95 transition">
-              <div class="w-9 h-9 rounded-xl bg-orange-100 text-orange-600 flex items-center justify-center"><i data-lucide="wallet" class="w-4 h-4"></i></div>
-              <span class="text-[10px] font-semibold text-gray-600 truncate w-full text-center" data-i18n="cashbook">Cashbook</span>
-            </button>
-            <button onclick="openModule('inventory')" class="flex flex-col items-center gap-1 p-1.5 rounded-xl hover:bg-orange-50 active:scale-95 transition">
-              <div class="w-9 h-9 rounded-xl bg-amber-100 text-amber-600 flex items-center justify-center"><i data-lucide="package" class="w-4 h-4"></i></div>
-              <span class="text-[10px] font-semibold text-gray-600 truncate w-full text-center" data-i18n="inventory">Inventory</span>
-            </button>
-            <button onclick="openModule('invoices')" class="flex flex-col items-center gap-1 p-1.5 rounded-xl hover:bg-orange-50 active:scale-95 transition">
-              <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center"><i data-lucide="file-text" class="w-4 h-4"></i></div>
-              <span class="text-[10px] font-semibold text-gray-600 truncate w-full text-center" data-i18n="invoices">Invoices</span>
-            </button>
-            <button onclick="openModule('payroll')" class="flex flex-col items-center gap-1 p-1.5 rounded-xl hover:bg-orange-50 active:scale-95 transition">
-              <div class="w-9 h-9 rounded-xl bg-purple-100 text-purple-600 flex items-center justify-center"><i data-lucide="users" class="w-4 h-4"></i></div>
-              <span class="text-[10px] font-semibold text-gray-600 truncate w-full text-center" data-i18n="payroll">Payroll</span>
-            </button>
-            <button onclick="openModule('expense')" class="flex flex-col items-center gap-1 p-1.5 rounded-xl hover:bg-orange-50 active:scale-95 transition">
-              <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-600 flex items-center justify-center"><i data-lucide="receipt" class="w-4 h-4"></i></div>
-              <span class="text-[10px] font-semibold text-gray-600 truncate w-full text-center" data-i18n="expense">Expense</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- Tabs & Search -->
-      <section class="px-4 mt-4 no-print">
-        <div class="flex items-center gap-1 bg-gray-200/70 p-1 rounded-xl" id="partyTabs">
-          <button onclick="setTab('customer')" data-tab="customer" class="tab-btn flex-1 py-1.5 text-xs font-semibold rounded-lg bg-white text-orange-600 shadow-sm transition" data-i18n="customers">Customers</button>
-          <button onclick="setTab('supplier')" data-tab="supplier" class="tab-btn flex-1 py-1.5 text-xs font-semibold rounded-lg text-gray-600 hover:text-gray-900 transition" data-i18n="suppliers">Suppliers</button>
-          <button onclick="setTab('bank')" data-tab="bank" class="tab-btn flex-1 py-1.5 text-xs font-semibold rounded-lg text-gray-600 hover:text-gray-900 transition" data-i18n="banks">Banks</button>
-          <button onclick="setTab('all')" data-tab="all" class="tab-btn flex-1 py-1.5 text-xs font-semibold rounded-lg text-gray-600 hover:text-gray-900 transition" data-i18n="all">All</button>
-        </div>
-
-        <div class="relative mt-3">
-          <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute top-1/2 -translate-y-1/2 left-3 rtl:left-auto rtl:right-3"></i>
-          <input id="searchInput" oninput="renderPartyList()" type="text" placeholder="Search customer, supplier..." data-i18n-placeholder="searchPlaceholder"
-            class="w-full bg-white border border-gray-200 rounded-xl py-2.5 pl-9 pr-3 rtl:pl-3 rtl:pr-9 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400/50 focus:border-orange-400" />
-        </div>
-      </section>
-
-      <!-- Party List -->
-      <section id="partyList" class="px-4 mt-3 space-y-2.5 flex-1 no-print"></section>
-
-      <!-- Floating Add Button -->
-      <button onclick="openAddPartyModal()" class="fixed bottom-16 right-4 md:right-[calc(50%-224px)] z-30 bg-orange-600 hover:bg-orange-700 text-white font-bold text-sm px-4 py-3 rounded-full shadow-lg flex items-center gap-2 active:scale-95 transition no-print">
-        <i data-lucide="user-plus" class="w-4 h-4"></i>
-        <span data-i18n="addParty">Add Party</span>
+    <!-- Language & Currency Selectors -->
+    <div class="flex items-center gap-2 mt-3">
+      <select id="langSelect" onchange="changeLanguage(this.value)" class="bg-white/20 text-white text-xs font-medium rounded-lg px-2 py-1.5 outline-none border border-white/20">
+        <option value="en" class="text-gray-900">English</option>
+        <option value="ur" class="text-gray-900">اردو</option>
+        <option value="ar" class="text-gray-900">العربية</option>
+      </select>
+      <select id="currencySelect" onchange="changeCurrency(this.value)" class="bg-white/20 text-white text-xs font-medium rounded-lg px-2 py-1.5 outline-none border border-white/20">
+        <option value="SAR" class="text-gray-900">SAR (ر.س)</option>
+        <option value="PKR" class="text-gray-900">PKR (Rs)</option>
+        <option value="USD" class="text-gray-900">USD ($)</option>
+        <option value="AED" class="text-gray-900">AED (د.إ)</option>
+        <option value="INR" class="text-gray-900">INR (₹)</option>
+        <option value="BDT" class="text-gray-900">BDT (৳)</option>
+        <option value="EUR" class="text-gray-900">EUR (€)</option>
+        <option value="GBP" class="text-gray-900">GBP (£)</option>
+      </select>
+      <button onclick="toggleHideBalance()" class="ms-auto bg-white/20 p-1.5 rounded-lg" title="Hide/Show Balance">
+        <i id="eyeIcon" data-lucide="eye" class="w-4 h-4"></i>
       </button>
     </div>
+  </header>
 
-    <!-- ==================== PARTY LEDGER VIEW ==================== -->
-    <div id="ledgerView" class="hidden flex-col flex-1 pb-32 bg-gray-50">
-      <!-- Ledger Header -->
-      <header class="bg-gradient-to-r from-orange-600 to-orange-500 text-white px-4 py-3.5 shadow-md sticky top-0 z-20 no-print">
-        <div class="flex items-center justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <button onclick="closeLedger()" class="p-1.5 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95">
-              <i data-lucide="arrow-left" class="w-5 h-5 rtl-flip"></i>
-            </button>
-            <div class="min-w-0">
-              <h2 id="ledgerPartyName" class="font-bold text-base truncate">Party Name</h2>
-              <p id="ledgerPartyMeta" class="text-[11px] text-orange-100 truncate">Customer • +966...</p>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button onclick="sendWhatsAppReminder()" class="p-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white active:scale-95 transition" title="WhatsApp Reminder">
-              <i data-lucide="message-circle" class="w-4 h-4"></i>
-            </button>
-            <button onclick="printStatement()" class="p-2 rounded-xl bg-white/15 hover:bg-white/25 active:scale-95 transition" title="Print / Save PDF">
-              <i data-lucide="printer" class="w-4 h-4"></i>
-            </button>
-            <button onclick="deleteCurrentParty()" class="p-2 rounded-xl bg-white/15 hover:bg-rose-600 active:scale-95 transition" title="Delete Party">
-              <i data-lucide="trash-2" class="w-4 h-4"></i>
-            </button>
-          </div>
+  <!-- Summary Card -->
+  <section class="px-4 -mt-12 no-print">
+    <div class="bg-white rounded-2xl shadow-lg p-4 border border-gray-100">
+      <div class="grid grid-cols-2 divide-x divide-gray-100 text-center">
+        <div class="px-2">
+          <p class="text-[11px] font-medium text-gray-500" data-i18n="payables">Payables (You Gave)</p>
+          <p id="totalPayable" class="text-lg font-extrabold text-red-600 mt-0.5">0</p>
         </div>
-      </header>
-
-      <!-- Print Only Statement Header -->
-      <div class="print-only p-6 border-b border-gray-300">
-        <h1 class="text-2xl font-bold text-orange-600">Daily Hisab — Account Statement</h1>
-        <p id="printPartyInfo" class="text-sm text-gray-700 mt-1"></p>
-        <p id="printDateInfo" class="text-xs text-gray-500"></p>
-      </div>
-
-      <!-- Ledger Balance Summary -->
-      <div class="px-4 mt-3">
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm p-4 flex items-center justify-between">
-          <div>
-            <p class="text-xs text-gray-500 font-medium" data-i18n="netBalance">Net Balance</p>
-            <p id="ledgerNetBalance" class="text-2xl font-extrabold text-gray-800 mt-0.5">0.00</p>
-          </div>
-          <span id="ledgerBalanceTag" class="text-xs font-bold px-3 py-1 rounded-full bg-gray-100 text-gray-600">Settled</span>
+        <div class="px-2">
+          <p class="text-[11px] font-medium text-gray-500" data-i18n="receivables">Receivables (You Got)</p>
+          <p id="totalReceivable" class="text-lg font-extrabold text-emerald-600 mt-0.5">0</p>
         </div>
       </div>
 
-      <!-- Quick Reminder Row -->
-      <div class="px-4 mt-2.5 flex gap-2 no-print">
-        <button onclick="sendWhatsAppReminder()" class="flex-1 bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold py-2 rounded-xl flex items-center justify-center gap-1.5 transition">
-          <i data-lucide="message-circle" class="w-3.5 h-3.5"></i>
-          <span data-i18n="whatsappReminder">WhatsApp Reminder</span>
+      <!-- Quick Action Modules -->
+      <div class="grid grid-cols-5 gap-2 mt-4 pt-3 border-t border-gray-100 text-center">
+        <button onclick="openModule('cashbook')" class="flex flex-col items-center gap-1">
+          <span class="w-10 h-10 rounded-xl bg-orange-50 text-orange-600 flex items-center justify-center"><i data-lucide="wallet" class="w-5 h-5"></i></span>
+          <span class="text-[10px] font-semibold text-gray-700" data-i18n="cashbook">Cashbook</span>
         </button>
-        <button onclick="printStatement()" class="flex-1 bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 text-xs font-semibold py-2 rounded-xl flex items-center justify-center gap-1.5 transition">
-          <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
-          <span data-i18n="pdfStatement">PDF Statement</span>
+        <button onclick="openModule('inventory')" class="flex flex-col items-center gap-1">
+          <span class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="package" class="w-5 h-5"></i></span>
+          <span class="text-[10px] font-semibold text-gray-700" data-i18n="inventory">Inventory</span>
         </button>
-      </div>
-
-      <!-- Transactions List Header -->
-      <div class="px-4 mt-4 mb-1.5 flex items-center justify-between text-[11px] font-semibold text-gray-400 uppercase tracking-wide">
-        <span data-i18n="entries">Entries</span>
-        <div class="flex gap-8">
-          <span data-i18n="gave">Gave (-)</span>
-          <span data-i18n="got">Got (+)</span>
-        </div>
-      </div>
-
-      <!-- Transactions List -->
-      <div id="ledgerTransactions" class="px-4 space-y-2 flex-1"></div>
-
-      <!-- Bottom Fixed Action Buttons -->
-      <div class="fixed bottom-11 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-white border-t border-gray-200 p-3 flex gap-3 z-20 no-print">
-        <button onclick="openTxnModal('gave')" class="flex-1 bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">
-          <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
-          <span data-i18n="youGave">YOU GAVE (-)</span>
+        <button onclick="openModule('invoices')" class="flex flex-col items-center gap-1">
+          <span class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center"><i data-lucide="file-text" class="w-5 h-5"></i></span>
+          <span class="text-[10px] font-semibold text-gray-700" data-i18n="invoices">Invoices</span>
         </button>
-        <button onclick="openTxnModal('got')" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm py-3 rounded-xl shadow-sm active:scale-95 transition flex items-center justify-center gap-1.5">
-          <i data-lucide="arrow-down-left" class="w-4 h-4"></i>
-          <span data-i18n="youGot">YOU GOT (+)</span>
+        <button onclick="openModule('payroll')" class="flex flex-col items-center gap-1">
+          <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="users" class="w-5 h-5"></i></span>
+          <span class="text-[10px] font-semibold text-gray-700" data-i18n="payroll">Payroll</span>
+        </button>
+        <button onclick="openModule('expense')" class="flex flex-col items-center gap-1">
+          <span class="w-10 h-10 rounded-xl bg-red-50 text-red-600 flex items-center justify-center"><i data-lucide="trending-down" class="w-5 h-5"></i></span>
+          <span class="text-[10px] font-semibold text-gray-700" data-i18n="expense">Expense</span>
         </button>
       </div>
     </div>
+  </section>
 
-    <!-- ==================== BOTTOM AD BANNER (FREE TIER) ==================== -->
-    <div id="adBannerBar" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] bg-gray-900 text-gray-200 h-11 px-3 flex items-center justify-between z-30 border-t border-gray-700 no-print">
-      <div class="flex items-center gap-2 min-w-0">
-        <span class="bg-amber-400 text-gray-900 text-[9px] font-extrabold px-1.5 py-0.5 rounded uppercase">Ad</span>
-        <span class="text-[11px] truncate text-gray-300">Ad Space — Google AdMob Banner</span>
-      </div>
-      <button onclick="openProModal()" class="text-[10px] font-bold text-amber-400 hover:text-amber-300 shrink-0 underline ml-2">Remove Ads</button>
+  <!-- Tabs & Search -->
+  <section class="px-4 mt-4 no-print">
+    <div class="flex gap-1.5 bg-gray-200/70 p-1 rounded-xl text-xs font-semibold">
+      <button onclick="setTab('all')" id="tab-all" class="flex-1 py-1.5 rounded-lg bg-white text-orange-600 shadow-sm">All</button>
+      <button onclick="setTab('customer')" id="tab-customer" class="flex-1 py-1.5 rounded-lg text-gray-600">Customers</button>
+      <button onclick="setTab('supplier')" id="tab-supplier" class="flex-1 py-1.5 rounded-lg text-gray-600">Suppliers</button>
+      <button onclick="setTab('bank')" id="tab-bank" class="flex-1 py-1.5 rounded-lg text-gray-600">Banks</button>
     </div>
+    <div class="flex items-center gap-2 mt-3">
+      <div class="relative flex-1">
+        <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute top-2.5 start-3"></i>
+        <input id="searchInput" oninput="renderParties()" type="text" placeholder="Search customer, supplier..." class="w-full bg-white border border-gray-200 rounded-xl py-2 ps-9 pe-3 text-sm outline-none focus:border-orange-500" />
+      </div>
+      <button onclick="window.print()" class="bg-white border border-gray-200 p-2 rounded-xl text-gray-600" title="Print PDF">
+        <i data-lucide="printer" class="w-4 h-4"></i>
+      </button>
+    </div>
+  </section>
 
+  <!-- Party List -->
+  <main class="px-4 mt-3 space-y-2.5" id="partyList"></main>
+
+  <!-- Floating Buttons -->
+  <div class="fixed bottom-16 left-0 right-0 max-w-[480px] mx-auto px-4 flex items-center justify-between pointer-events-none no-print z-30">
+    <button onclick="openModal('aiModal')" class="pointer-events-auto bg-gray-900 text-white px-3.5 py-2.5 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold hover:bg-gray-800">
+      <i data-lucide="bot" class="w-4 h-4 text-amber-400"></i>
+      <span data-i18n="aiHelp">AI Help</span>
+    </button>
+    <button onclick="openModal('addPartyModal')" class="pointer-events-auto bg-orange-600 text-white px-4 py-2.5 rounded-full shadow-lg flex items-center gap-1.5 text-sm font-bold hover:bg-orange-700">
+      <i data-lucide="plus" class="w-4 h-4"></i>
+      <span data-i18n="addParty">Add Party</span>
+    </button>
   </div>
 
-  <!-- ==================== MODALS ==================== -->
+  <!-- Bottom AdMob Banner (Hidden for PRO) -->
+  <div id="adBanner" class="fixed bottom-0 left-0 right-0 max-w-[480px] mx-auto bg-white border-t border-gray-200 px-3 py-2 flex items-center justify-between text-xs no-print z-20">
+    <div class="flex items-center gap-2">
+      <span class="bg-amber-100 text-amber-800 font-bold text-[10px] px-1.5 py-0.5 rounded">AD</span>
+      <span class="text-gray-600 truncate">Daily Hisab Free — Remove ads forever!</span>
+    </div>
+    <button onclick="openModal('proModal')" class="text-orange-600 font-bold whitespace-nowrap">Upgrade</button>
+  </div>
+</div>
 
-  <!-- 1. Add Party Modal -->
-  <div id="addPartyModal" class="fixed inset-0 z-40 hidden bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
-    <div class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 fade-in">
-      <div class="flex items-center justify-between mb-4">
-        <h3 class="font-bold text-lg text-gray-900" data-i18n="addParty">Add Party</h3>
-        <button onclick="closeModal('addPartyModal')" class="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200"><i data-lucide="x" class="w-4 h-4"></i></button>
+<!-- Add Party Modal -->
+<div id="addPartyModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50 no-print">
+  <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl">
+    <h2 class="font-bold text-base mb-3" data-i18n="addParty">Add Party</h2>
+    <div class="space-y-3">
+      <input id="partyName" type="text" placeholder="Name (e.g. Ali Store)" class="w-full border rounded-xl px-3 py-2 text-sm outline-none focus:border-orange-500" />
+      <input id="partyPhone" type="tel" placeholder="Phone / WhatsApp (+966...)" class="w-full border rounded-xl px-3 py-2 text-sm outline-none focus:border-orange-500" />
+      <select id="partyType" class="w-full border rounded-xl px-3 py-2 text-sm outline-none">
+        <option value="customer">Customer</option>
+        <option value="supplier">Supplier</option>
+        <option value="bank">Bank</option>
+      </select>
+      <input id="partyOpening" type="number" placeholder="Opening Balance (optional)" class="w-full border rounded-xl px-3 py-2 text-sm outline-none focus:border-orange-500" />
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeModal('addPartyModal')" class="flex-1 py-2 rounded-xl bg-gray-100 text-gray-700 text-sm font-semibold">Cancel</button>
+        <button onclick="saveParty()" class="flex-1 py-2 rounded-xl bg-orange-600 text-white text-sm font-semibold">Save</button>
       </div>
-      <form onsubmit="saveNewParty(event)" class="space-y-3">
-        <div>
-          <label class="text-xs font-semibold text-gray-600">Type</label>
-          <select id="partyTypeInput" class="w-full mt-1 border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400">
-            <option value="customer">Customer</option>
-            <option value="supplier">Supplier</option>
-            <option value="bank">Bank Account</option>
-          </select>
-        </div>
-        <div>
-          <label class="text-xs font-semibold text-gray-600">Name *</label>
-          <input id="partyNameInput" required type="text" placeholder="e.g. Tariq Mahmood" class="w-full mt-1 border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
-        </div>
-        <div>
-          <label class="text-xs font-semibold text-gray-600">Phone (for WhatsApp Reminder)</label>
-          <input id="partyPhoneInput" type="tel" placeholder="+966501234567" class="w-full mt-1 border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
-        </div>
-        <button type="submit" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-xl shadow-sm active:scale-95 transition">Save Party</button>
-      </form>
     </div>
   </div>
+</div>
 
-  <!-- 2. Add Transaction Modal (Gave / Got) -->
-  <div id="txnModal" class="fixed inset-0 z-40 hidden bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
-    <div class="bg-white w-full max-w-[480px] rounded-t-3xl sm:rounded-3xl p-5 fade-in">
-      <div class="flex items-center justify-between mb-4">
-        <h3 id="txnModalTitle" class="font-bold text-lg">Add Entry</h3>
-        <button onclick="closeModal('txnModal')" class="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200"><i data-lucide="x" class="w-4 h-4"></i></button>
+<!-- Party Ledger Modal -->
+<div id="ledgerModal" class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50 no-print">
+  <div class="bg-white rounded-t-3xl w-full max-w-[480px] p-5 max-h-[85vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-3">
+      <div>
+        <h2 id="ledgerTitle" class="font-bold text-base">Party</h2>
+        <p id="ledgerBalance" class="text-sm font-bold text-gray-600">0</p>
       </div>
-      <form onsubmit="saveTransaction(event)" class="space-y-3">
-        <input type="hidden" id="txnTypeInput" />
-        <div>
-          <label class="text-xs font-semibold text-gray-600">Amount *</label>
-          <input id="txnAmountInput" required type="number" step="0.01" min="0.01" placeholder="0.00" class="w-full mt-1 border border-gray-200 rounded-xl px-3 py-3 text-xl font-bold focus:outline-none focus:ring-2 focus:ring-orange-400" />
-        </div>
-        <div>
-          <label class="text-xs font-semibold text-gray-600">Note / Details</label>
-          <input id="txnNoteInput" type="text" placeholder="e.g. Invoice #102, Cash received..." class="w-full mt-1 border border-gray-200 rounded-xl px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs font-semibold text-gray-600">Date</label>
-            <input id="txnDateInput" type="date" class="w-full mt-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-gray-600">Receipt Photo</label>
-            <input id="txnReceiptInput" type="file" accept="image/*" onchange="handleReceiptPreview(event)" class="w-full mt-1 text-xs text-gray-500 file:mr-2 file:py-1.5 file:px-2 file:rounded-lg file:border-0 file:bg-orange-50 file:text-orange-700 file:font-semibold" />
-          </div>
-        </div>
-        <div id="receiptPreviewBox" class="hidden">
-          <img id="receiptPreviewImg" class="w-full h-32 object-cover rounded-xl border border-gray-200" alt="Receipt Preview" />
-        </div>
-        <button id="txnSubmitBtn" type="submit" class="w-full text-white font-bold py-3 rounded-xl shadow-sm active:scale-95 transition">Save Entry</button>
-      </form>
-    </div>
-  </div>
-
-  <!-- 3. Quick Modules Modal (Cashbook / Expense / Inventory / Invoices / Payroll) -->
-  <div id="moduleModal" class="fixed inset-0 z-40 hidden bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
-    <div class="bg-white w-full max-w-[480px] max-h-[88vh] rounded-t-3xl sm:rounded-3xl flex flex-col fade-in">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-        <h3 id="moduleModalTitle" class="font-bold text-lg text-gray-900">Module</h3>
-        <button onclick="closeModal('moduleModal')" class="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div id="moduleModalBody" class="p-5 overflow-y-auto flex-1 space-y-4"></div>
-    </div>
-  </div>
-
-  <!-- 4. Lifetime PRO Upgrade Modal -->
-  <div id="proModal" class="fixed inset-0 z-50 hidden bg-black/60 flex items-center justify-center p-4 no-print">
-    <div class="bg-white w-full max-w-[400px] rounded-3xl overflow-hidden shadow-2xl fade-in">
-      <div class="bg-gradient-to-br from-amber-400 via-orange-500 to-orange-600 p-6 text-white text-center relative">
-        <button onclick="closeModal('proModal')" class="absolute top-3 right-3 p-1.5 rounded-full bg-white/20 hover:bg-white/30"><i data-lucide="x" class="w-4 h-4"></i></button>
-        <div class="w-14 h-14 bg-white/20 rounded-2xl mx-auto flex items-center justify-center mb-2">
-          <i data-lucide="crown" class="w-8 h-8"></i>
-        </div>
-        <h3 class="text-xl font-extrabold">Daily Hisab PRO</h3>
-        <p class="text-orange-50 text-xs mt-1">One-Time Very Low Price • No Monthly Fees</p>
-        <div class="mt-4 inline-flex items-baseline gap-1 bg-white/20 px-4 py-1.5 rounded-full">
-          <span id="proPriceDisplay" class="text-2xl font-extrabold">7.50 SAR</span>
-          <span class="text-xs font-medium">/ Lifetime</span>
-        </div>
-      </div>
-      <div class="p-5 space-y-3">
-        <ul class="space-y-2 text-sm text-gray-700">
-          <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0"></i> 100% Ad-Free Forever (No Banners)</li>
-          <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0"></i> Unlimited Customers, Suppliers & Invoices</li>
-          <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0"></i> PIN Security Lock & Priority Backup</li>
-          <li class="flex items-center gap-2"><i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-500 shrink-0"></i> Custom Business Name on PDF Statements</li>
-        </ul>
-
-        <div id="proStatusBox" class="hidden bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-semibold p-3 rounded-xl text-center"></div>
-
-        <button onclick="unlockProDemo()" class="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-3 rounded-xl shadow-md active:scale-95 transition">
-          Unlock Lifetime PRO (Demo)
+      <div class="flex items-center gap-2">
+        <button onclick="sendWhatsAppReminder()" class="bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
+          <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Remind
         </button>
-        <button onclick="watchAdFree24h()" class="w-full bg-gray-100 hover:bg-gray-200 text-gray-800 font-semibold py-2.5 rounded-xl text-xs active:scale-95 transition flex items-center justify-center gap-1.5">
-          <i data-lucide="play-circle" class="w-4 h-4 text-orange-600"></i>
-          Watch Ad for 24h Ad-Free
-        </button>
+        <button onclick="closeModal('ledgerModal')" class="p-1.5 rounded-full bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+      </div>
+    </div>
+    <div id="ledgerEntries" class="space-y-2 mb-4 max-h-56 overflow-y-auto"></div>
+    <div class="border-t pt-3 space-y-2">
+      <div class="grid grid-cols-2 gap-2">
+        <input id="txAmount" type="number" placeholder="Amount" class="border rounded-xl px-3 py-2 text-sm outline-none focus:border-orange-500" />
+        <input id="txNote" type="text" placeholder="Note / Bill #" class="border rounded-xl px-3 py-2 text-sm outline-none focus:border-orange-500" />
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="addTransaction('gave')" class="py-2.5 rounded-xl bg-red-600 text-white text-xs font-bold">YOU GAVE (-)</button>
+        <button onclick="addTransaction('got')" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold">YOU GOT (+)</button>
       </div>
     </div>
   </div>
+</div>
 
-  <!-- 5. Settings Modal -->
-  <div id="settingsModal" class="fixed inset-0 z-40 hidden bg-black/50 flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
-    <div class="bg-white w-full max-w-[480px] max-h-[88vh] rounded-t-3xl sm:rounded-3xl flex flex-col fade-in">
-      <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-        <h3 class="font-bold text-lg text-gray-900" data-i18n="settings">Settings</h3>
-        <button onclick="closeModal('settingsModal')" class="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200"><i data-lucide="x" class="w-4 h-4"></i></button>
-      </div>
-      <div class="p-5 overflow-y-auto space-y-4">
+<!-- Quick Module Modal -->
+<div id="moduleModal" class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50 no-print">
+  <div class="bg-white rounded-t-3xl w-full max-w-[480px] p-5 max-h-[80vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-3">
+      <h2 id="moduleTitle" class="font-bold text-base">Module</h2>
+      <button onclick="closeModal('moduleModal')" class="p-1.5 rounded-full bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div id="moduleList" class="space-y-2 mb-4"></div>
+    <div class="grid grid-cols-3 gap-2">
+      <input id="modDesc" type="text" placeholder="Title / Item" class="col-span-2 border rounded-xl px-3 py-2 text-sm outline-none" />
+      <input id="modAmt" type="number" placeholder="Amount" class="border rounded-xl px-3 py-2 text-sm outline-none" />
+    </div>
+    <button onclick="saveModuleEntry()" class="w-full mt-2 py-2.5 rounded-xl bg-orange-600 text-white text-sm font-bold">Add Entry</button>
+  </div>
+</div>
+
+<!-- AI Help Bot Modal -->
+<div id="aiModal" class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50 no-print">
+  <div class="bg-white rounded-t-3xl w-full max-w-[480px] p-4 flex flex-col max-h-[80vh]">
+    <div class="flex items-center justify-between pb-3 border-b">
+      <div class="flex items-center gap-2">
+        <span class="w-8 h-8 rounded-full bg-gray-900 text-amber-400 flex items-center justify-center"><i data-lucide="bot" class="w-4 h-4"></i></span>
         <div>
-          <label class="text-xs font-semibold text-gray-600">Business Name</label>
-          <input id="settingBusinessName" onchange="updateBusinessName(this.value)" type="text" placeholder="My Business Ledger" class="w-full mt-1 border border-gray-200 rounded-xl px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-orange-400" />
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div>
-            <label class="text-xs font-semibold text-gray-600">Language</label>
-            <select id="settingLangSelect" onchange="changeLanguage(this.value)" class="w-full mt-1 border border-gray-200 rounded-xl px-3 py-2 text-sm">
-              <option value="en">English</option>
-              <option value="ur">اردو (Urdu)</option>
-              <option value="ar">العربية (Arabic)</option>
-              <option value="hi">हिन्दी (Hindi)</option>
-              <option value="es">Español</option>
-              <option value="fr">Français</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-xs font-semibold text-gray-600">Currency</label>
-            <select id="settingCurrSelect" onchange="changeCurrency(this.value)" class="w-full mt-1 border border-gray-200 rounded-xl px-3 py-2 text-sm">
-              <option value="SAR">SAR (ر.س)</option>
-              <option value="PKR">PKR (Rs)</option>
-              <option value="USD">USD ($)</option>
-              <option value="AED">AED (د.إ)</option>
-              <option value="INR">INR (₹)</option>
-              <option value="BDT">BDT (৳)</option>
-              <option value="EUR">EUR (€)</option>
-              <option value="GBP">GBP (£)</option>
-            </select>
-          </div>
-        </div>
-
-        <!-- PIN Lock Setup -->
-        <div class="bg-gray-50 p-3.5 rounded-2xl border border-gray-200 space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-sm font-semibold text-gray-800 flex items-center gap-2"><i data-lucide="shield-check" class="w-4 h-4 text-orange-600"></i> 4-Digit PIN Lock</span>
-            <button onclick="togglePinSetting()" id="pinToggleBtn" class="text-xs font-bold px-3 py-1 rounded-full bg-gray-200 text-gray-700">OFF</button>
-          </div>
-          <div class="flex gap-2">
-            <input id="pinSetupInput" type="password" maxlength="4" pattern="[0-9]*" placeholder="Set 4-digit PIN" class="flex-1 border border-gray-200 rounded-xl px-3 py-1.5 text-sm bg-white" />
-            <button onclick="savePinCode()" class="bg-orange-600 text-white text-xs font-bold px-4 py-1.5 rounded-xl">Save</button>
-          </div>
-        </div>
-
-        <!-- Backup & Export -->
-        <div class="space-y-2">
-          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wide">Backup & Data</p>
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="exportJSON()" class="bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 text-xs font-semibold py-2.5 rounded-xl flex items-center justify-center gap-1.5">
-              <i data-lucide="download" class="w-3.5 h-3.5"></i> Export JSON
-            </button>
-            <label class="bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-xs font-semibold py-2.5 rounded-xl flex items-center justify-center gap-1.5 cursor-pointer">
-              <i data-lucide="upload" class="w-3.5 h-3.5"></i> Import JSON
-              <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
-            </label>
-          </div>
-          <button onclick="exportCSV()" class="w-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-semibold py-2.5 rounded-xl flex items-center justify-center gap-1.5">
-            <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Export All Transactions (CSV / Excel)
-          </button>
-        </div>
-
-        <!-- Audio Feedback Toggle -->
-        <div class="flex items-center justify-between pt-2 border-t border-gray-100">
-          <span class="text-sm font-medium text-gray-700">Sound Feedback</span>
-          <input id="soundToggle" type="checkbox" onchange="state.settings.sound = this.checked; saveState();" class="w-4 h-4 accent-orange-600" />
+          <h2 class="font-bold text-sm">Daily Hisab AI Assistant</h2>
+          <p class="text-[11px] text-emerald-600 font-medium">● Online • Live Hisab Aware</p>
         </div>
       </div>
+      <button onclick="closeModal('aiModal')" class="p-1.5 rounded-full bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
     </div>
+    <div id="aiChat" class="flex-1 overflow-y-auto py-3 space-y-2 text-xs"></div>
+    <div class="flex flex-wrap gap-1.5 py-2 border-t">
+      <button onclick="askAI('Total hisab')" class="bg-orange-50 text-orange-700 px-2.5 py-1 rounded-full text-[11px] font-semibold">Total Hisab</button>
+      <button onclick="askAI('Backup data')" class="bg-orange-50 text-orange-700 px-2.5 py-1 rounded-full text-[11px] font-semibold">Backup</button>
+      <button onclick="askAI('PIN lock')" class="bg-orange-50 text-orange-700 px-2.5 py-1 rounded-full text-[11px] font-semibold">PIN Lock</button>
+      <button onclick="askAI('WhatsApp reminder')" class="bg-orange-50 text-orange-700 px-2.5 py-1 rounded-full text-[11px] font-semibold">WhatsApp</button>
+      <button onclick="askAI('PRO price')" class="bg-orange-50 text-orange-700 px-2.5 py-1 rounded-full text-[11px] font-semibold">PRO</button>
+    </div>
+    <form onsubmit="event.preventDefault(); askAI(document.getElementById('aiInput').value); document.getElementById('aiInput').value='';" class="flex gap-2">
+      <input id="aiInput" type="text" placeholder="Ask in English / Urdu / Arabic..." class="flex-1 border rounded-xl px-3 py-2 text-sm outline-none focus:border-orange-500" />
+      <button type="submit" class="bg-orange-600 text-white px-4 rounded-xl text-sm font-bold">Send</button>
+    </form>
   </div>
+</div>
 
-  <!-- Receipt Full View Modal -->
-  <div id="receiptModal" class="fixed inset-0 z-50 hidden bg-black/80 flex items-center justify-center p-4 no-print" onclick="closeModal('receiptModal')">
-    <img id="receiptFullImg" class="max-w-full max-h-[85vh] rounded-2xl shadow-2xl" alt="Receipt" />
+<!-- Lifetime PRO Modal -->
+<div id="proModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50 no-print">
+  <div class="bg-white rounded-2xl w-full max-w-sm p-5 text-center shadow-xl">
+    <div class="text-4xl mb-2">👑</div>
+    <h2 class="font-extrabold text-lg">Daily Hisab Lifetime PRO</h2>
+    <p class="text-xs text-gray-500 mt-1">One-Time Very Low Price • No Monthly Fees</p>
+    <p id="proPrice" class="text-2xl font-extrabold text-orange-600 mt-3">7.50 SAR / $1.99</p>
+    <ul class="text-xs text-gray-700 text-start space-y-1.5 mt-4 bg-orange-50 p-3 rounded-xl">
+      <li>✅ 100% Ad-Free Forever</li>
+      <li>✅ Unlimited Customers & Invoices</li>
+      <li>✅ Priority Backup & PIN Security</li>
+      <li>✅ Lifetime Updates</li>
+    </ul>
+    <button onclick="activatePro()" class="w-full mt-4 py-2.5 rounded-xl bg-orange-600 text-white font-bold text-sm">Unlock Lifetime PRO</button>
+    <button onclick="closeModal('proModal')" class="w-full mt-2 py-2 text-xs text-gray-500 font-semibold">Maybe Later</button>
   </div>
-
-  <script>
-    // ==================== GLOBAL I18N & CURRENCIES ====================
-    const I18N = {
-      en: {
-        appTitle: "Daily Hisab", totalReceivables: "You Will Get", totalPayables: "You Will Give",
-        receivables: "Receivables", payables: "Payables", cashbook: "Cashbook", inventory: "Inventory",
-        invoices: "Invoices", payroll: "Payroll", expense: "Expense", customers: "Customers",
-        suppliers: "Suppliers", banks: "Banks", all: "All", addParty: "Add Party",
-        searchPlaceholder: "Search customer, supplier...", netBalance: "Net Balance",
-        whatsappReminder: "WhatsApp Reminder", pdfStatement: "PDF Statement", entries: "Entries",
-        gave: "Gave (-)", got: "Got (+)", youGave: "YOU GAVE (-)", youGot: "YOU GOT (+)",
-        settings: "Settings", enterPin: "Enter 4-digit PIN to unlock"
-      },
-      ur: {
-        appTitle: "ڈیلی حساب", totalReceivables: "آپ نے لینا ہے", totalPayables: "آپ نے دینا ہے",
-        receivables: "وصولی", payables: "ادائیگی", cashbook: "کیش بک", inventory: "اسٹاک",
-        invoices: "انوائس", payroll: "ملازمین", expense: "اخراجات", customers: "گاہک",
-        suppliers: "سپلائرز", banks: "بینک", all: "سب", addParty: "نیا کھاتہ",
-        searchPlaceholder: "نام تلاش کریں...", netBalance: "کل بیلنس",
-        whatsappReminder: "واٹس ایپ ریمائنڈر", pdfStatement: "پی ڈی ایف رپورٹ", entries: "اندراجات",
-        gave: "دیے (-)", got: "ملے (+)", youGave: "آپ نے دیے (-)", youGot: "آپ کو ملے (+)",
-        settings: "سیٹنگز", enterPin: "کھولنے کے لیے 4 ہندسوں کا پن لکھیں"
-      },
-      ar: {
-        appTitle: "الحساب اليومي", totalReceivables: "لك (مستحق لك)", totalPayables: "عليك (مستحق عليك)",
-        receivables: "مقبوضات", payables: "مدفوعات", cashbook: "الصندوق", inventory: "المخزون",
-        invoices: "الفواتير", payroll: "الرواتب", expense: "المصاريف", customers: "العملاء",
-        suppliers: "الموردون", banks: "البنوك", all: "الكل", addParty: "إضافة حساب",
-        searchPlaceholder: "ابحث عن عميل أو مورد...", netBalance: "صافي الرصيد",
-        whatsappReminder: "تذكير واتساب", pdfStatement: "كشف PDF", entries: "العمليات",
-        gave: "أعطيت (-)", got: "استلمت (+)", youGave: "أعطيت (-)", youGot: "استلمت (+)",
-        settings: "الإعدادات", enterPin: "أدخل رمز PIN المكون من 4 أرقام"
-      },
-      hi: {
-        appTitle: "डेली हिसाब", totalReceivables: "आपको मिलेंगे", totalPayables: "आपको देने हैं",
-        receivables: "लेनदारी", payables: "देनदारी", cashbook: "कैशबुक", inventory: "इन्वेंटरी",
-        invoices: "बिल", payroll: "स्टाफ", expense: "खर्च", customers: "ग्राहक",
-        suppliers: "सप्लायर", banks: "बैंक", all: "सभी", addParty: "पार्टी जोड़ें",
-        searchPlaceholder: "ग्राहक, सप्लायर खोजें...", netBalance: "कुल बैलेंस",
-        whatsappReminder: "व्हाट्सएप रिमाइंडर", pdfStatement: "PDF स्टेटमेंट", entries: "एंट्री",
-        gave: "दिए (-)", got: "मिले (+)", youGave: "आपने दिए (-)", youGot: "आपको मिले (+)",
-        settings: "सेटिंग्स", enterPin: "अनलॉक करने के लिए 4 अंकों का पिन दर्ज करें"
-      },
-      es: {
-        appTitle: "Daily Hisab", totalReceivables: "Te Deben", totalPayables: "Debes",
-        receivables: "Por Cobrar", payables: "Por Pagar", cashbook: "Caja", inventory: "Inventario",
-        invoices: "Facturas", payroll: "Nómina", expense: "Gastos", customers: "Clientes",
-        suppliers: "Proveedores", banks: "Bancos", all: "Todos", addParty: "Agregar",
-        searchPlaceholder: "Buscar cliente, proveedor...", netBalance: "Saldo Neto",
-        whatsappReminder: "Recordatorio WhatsApp", pdfStatement: "Estado PDF", entries: "Movimientos",
-        gave: "Diste (-)", got: "Recibiste (+)", youGave: "DISTE (-)", youGot: "RECIBISTE (+)",
-        settings: "Ajustes", enterPin: "Ingresa tu PIN de 4 dígitos"
-      },
-      fr: {
-        appTitle: "Daily Hisab", totalReceivables: "À Recevoir", totalPayables: "À Payer",
-        receivables: "Créances", payables: "Dettes", cashbook: "Caisse", inventory: "Stock",
-        invoices: "Factures", payroll: "Paie", expense: "Dépenses", customers: "Clients",
-        suppliers: "Fournisseurs", banks: "Banques", all: "Tous", addParty: "Ajouter",
-        searchPlaceholder: "Rechercher client, fournisseur...", netBalance: "Solde Net",
-        whatsappReminder: "Rappel WhatsApp", pdfStatement: "Relevé PDF", entries: "Écritures",
-        gave: "Donné (-)", got: "Reçu (+)", youGave: "DONNÉ (-)", youGot: "REÇU (+)",
-        settings: "Paramètres", enterPin: "Entrez le code PIN à 4 chiffres"
-      }
-    };
-
-    const CURRENCIES = {
-      SAR: { symbol: "SAR", proPrice: "7.50 SAR" },
-      PKR: { symbol: "Rs", proPrice: "550 PKR" },
-      USD: { symbol: "$", proPrice: "$1.99" },
-      AED: { symbol: "AED", proPrice: "7.30 AED" },
-      INR: { symbol: "₹", proPrice: "₹149 INR" },
-      BDT: { symbol: "৳", proPrice: "200 BDT" },
-      EUR: { symbol: "€", proPrice: "€1.85" },
-      GBP: { symbol: "£", proPrice: "£1.59" }
-    };
-
-    // ==================== STATE & DEFAULT DATA ====================
-    const STORAGE_KEY = "daily_hisab_global_v1";
-    let state = null;
-    let activeTab = "customer";
-    let currentPartyId = null;
-    let tempReceiptData = "";
-    let pinBuffer = "";
-
-    function detectDefaults() {
-      const navLang = (navigator.language || "en-US").toLowerCase();
-      let lang = "en";
-      if (navLang.startsWith("ur")) lang = "ur";
-      else if (navLang.startsWith("ar")) lang = "ar";
-      else if (navLang.startsWith("hi")) lang = "hi";
-      else if (navLang.startsWith("es")) lang = "es";
-      else if (navLang.startsWith("fr")) lang = "fr";
-
-      let curr = "USD";
-      if (navLang.includes("sa")) curr = "SAR";
-      else if (navLang.includes("pk")) curr = "PKR";
-      else if (navLang.includes("ae")) curr = "AED";
-      else if (navLang.includes("in")) curr = "INR";
-      else if (navLang.includes("bd")) curr = "BDT";
-      else if (navLang.includes("gb")) curr = "GBP";
-      else if (["de", "fr", "es", "it", "nl"].some(c => navLang.includes(c))) curr = "EUR";
-
-      return { lang, curr };
-    }
-
-    function createDefaultState() {
-      const d = detectDefaults();
-      const today = new Date().toISOString().split("T")[0];
-      return {
-        settings: {
-          businessName: "My Business Ledger",
-          lang: d.lang,
-          currency: d.curr,
-          hideBalance: false,
-          sound: true,
-          pinEnabled: false,
-          pinCode: "1234",
-          isPro: false,
-          adFreeUntil: 0
-        },
-        parties: [
-          {
-            id: "p1", type: "customer", name: "Ahmed Khan", phone: "+966501234567",
-            transactions: [
-              { id: "t1", type: "gave", amount: 1500, note: "Wholesale goods supply", date: today, receipt: "" },
-              { id: "t2", type: "got", amount: 500, note: "Partial cash payment", date: today, receipt: "" }
-            ]
-          },
-          {
-            id: "p2", type: "customer", name: "Zoya Trading", phone: "+923001234567",
-            transactions: [
-              { id: "t3", type: "gave", amount: 850, note: "Invoice #104", date: today, receipt: "" }
-            ]
-          },
-          {
-            id: "p3", type: "supplier", name: "Al-Noor Distributors", phone: "+966559876543",
-            transactions: [
-              { id: "t4", type: "got", amount: 2200, note: "Stock purchase credit", date: today, receipt: "" }
-            ]
-          },
-          {
-            id: "p4", type: "bank", name: "Al-Rajhi Business Bank", phone: "",
-            transactions: [
-              { id: "t5", type: "gave", amount: 5000, note: "Opening deposit", date: today, receipt: "" }
-            ]
-          }
-        ],
-        cashbook: [
-          { id: "c1", type: "in", amount: 1200, note: "Daily shop sales", date: today },
-          { id: "c2", type: "out", amount: 300, note: "Fuel & delivery", date: today }
-        ],
-        expenses: [
-          { id: "e1", category: "Electricity", amount: 180, note: "Monthly bill", date: today },
-          { id: "e2", category: "Tea & Snacks", amount: 35, note: "Staff hospitality", date: today }
-        ],
-        inventory: [
-          { id: "i1", name: "Premium Rice 5kg", qty: 40, price: 28 },
-          { id: "i2", name: "Cooking Oil 1.5L", qty: 25, price: 14 }
-        ],
-        staff: [
-          { id: "s1", name: "Bilal Ahmed", salary: 1800, status: "Present" },
-          { id: "s2", name: "Usman Ali", salary: 1500, status: "Present" }
-        ]
-      };
-    }
-
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) state = JSON.parse(raw);
-        else state = createDefaultState();
-      } catch (e) {
-        state = createDefaultState();
-      }
-    }
-
-    function saveState() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    }
-
-    // ==================== UTILITIES ====================
-    function showToast(msg) {
-      const el = document.getElementById("toast");
-      el.textContent = msg;
-      el.classList.remove("hidden");
-      clearTimeout(window._toastTimer);
-      window._toastTimer = setTimeout(() => el.classList.add("hidden"), 2400);
-    }
-
-    function playClickSound() {
-      if (!state.settings.sound) return;
-      try {
-        const ctx = new (window.AudioContext || window.webkitAudioContext)();
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = "sine";
-        osc.frequency.setValueAtTime(520, ctx.currentTime);
-        gain.gain.setValueAtTime(0.04, ctx.currentTime);
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start();
-        osc.stop(ctx.currentTime + 0.05);
-      } catch (e) {}
-    }
-
-    function formatMoney(num) {
-      if (state.settings.hideBalance) return "****";
-      const sym = CURRENCIES[state.settings.currency]?.symbol || state.settings.currency;
-      const val = Number(num || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      return `${sym} ${val}`;
-    }
-
-    function getPartyBalance(party) {
-      // Positive = Receivable (You Gave more than You Got), Negative = Payable (You Got more than You Gave)
-      return party.transactions.reduce((acc, t) => acc + (t.type === "gave" ? Number(t.amount) : -Number(t.amount)), 0);
-    }
-
-    function openModal(id) { document.getElementById(id).classList.remove("hidden"); }
-    function closeModal(id) { document.getElementById(id).classList.add("hidden"); }
-
-    // ==================== LANGUAGE & CURRENCY ====================
-    function applyLanguage() {
-      const lang = state.settings.lang || "en";
-      const dict = I18N[lang] || I18N.en;
-      document.documentElement.lang = lang;
-      document.documentElement.dir = (lang === "ur" || lang === "ar") ? "rtl" : "ltr";
-
-      document.querySelectorAll("[data-i18n]").forEach(el => {
-        const key = el.getAttribute("data-i18n");
-        if (dict[key]) el.textContent = dict[key];
-      });
-      document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
-        const key = el.getAttribute("data-i18n-placeholder");
-        if (dict[key]) el.placeholder = dict[key];
-      });
-
-      document.getElementById("quickLangSelect").value = lang;
-      document.getElementById("settingLangSelect").value = lang;
-      document.getElementById("quickCurrSelect").value = state.settings.currency;
-      document.getElementById("settingCurrSelect").value = state.settings.currency;
-      document.getElementById("businessNameLabel").textContent = state.settings.businessName;
-      document.getElementById("settingBusinessName").value = state.settings.businessName;
-      document.getElementById("soundToggle").checked = !!state.settings.sound;
-    }
-
-    function changeLanguage(lang) {
-      state.settings.lang = lang;
-      saveState();
-      applyLanguage();
-      renderDashboard();
-      if (currentPartyId) renderLedger();
-      showToast("Language updated");
-    }
-
-    function changeCurrency(curr) {
-      state.settings.currency = curr;
-      saveState();
-      applyLanguage();
-      renderDashboard();
-      if (currentPartyId) renderLedger();
-      updateProUI();
-      showToast(`Currency set to ${curr}`);
-    }
-
-    function updateBusinessName(val) {
-      state.settings.businessName = val.trim() || "My Business Ledger";
-      saveState();
-      document.getElementById("businessNameLabel").textContent = state.settings.businessName;
-    }
-
-    function toggleHideBalance() {
-      state.settings.hideBalance = !state.settings.hideBalance;
-      saveState();
-      renderDashboard();
-      if (currentPartyId) renderLedger();
-      const icon = document.getElementById("eyeIcon");
-      icon.setAttribute("data-lucide", state.settings.hideBalance ? "eye-off" : "eye");
-      lucide.createIcons();
-    }
-
-    // ==================== PRO & ADS ====================
-    function isAdFree() {
-      return state.settings.isPro || (Date.now() < (state.settings.adFreeUntil || 0));
-    }
-
-    function updateProUI() {
-      const adBar = document.getElementById("adBannerBar");
-      const badge = document.getElementById("proBadgeBtn");
-      const badgeText = document.getElementById("proBadgeText");
-      const priceEl = document.getElementById("proPriceDisplay");
-      const statusBox = document.getElementById("proStatusBox");
-
-      priceEl.textContent = CURRENCIES[state.settings.currency]?.proPrice || "$1.99";
-
-      if (isAdFree()) {
-        adBar.classList.add("hidden");
-        badge.className = "bg-emerald-400 text-gray-900 text-[11px] font-extrabold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm";
-        badgeText.textContent = state.settings.isPro ? "PRO ✓" : "AD-FREE";
-        statusBox.classList.remove("hidden");
-        statusBox.textContent = state.settings.isPro
-          ? "Lifetime PRO is Active! All Ads removed."
-          : "24h Ad-Free Trial is Active!";
-      } else {
-        adBar.classList.remove("hidden");
-        badge.className = "bg-amber-400 hover:bg-amber-300 text-gray-900 text-[11px] font-extrabold px-2.5 py-1 rounded-full flex items-center gap-1 shadow-sm active:scale-95 transition";
-        badgeText.textContent = "PRO";
-        statusBox.classList.add("hidden");
-      }
-    }
-
-    function openProModal() {
-      updateProUI();
-      openModal("proModal");
-    }
-
-    function unlockProDemo() {
-      state.settings.isPro = true;
-      saveState();
-      updateProUI();
-      playClickSound();
-      showToast("Lifetime PRO unlocked! Ads removed.");
-      closeModal("proModal");
-    }
-
-    function watchAdFree24h() {
-      state.settings.adFreeUntil = Date.now() + 24 * 60 * 60 * 1000;
-      saveState();
-      updateProUI();
-      playClickSound();
-      showToast("24h Ad-Free mode activated!");
-      closeModal("proModal");
-    }
-
-    // ==================== DASHBOARD & PARTY LIST ====================
-    function setTab(tab) {
-      activeTab = tab;
-      document.querySelectorAll(".tab-btn").forEach(btn => {
-        if (btn.getAttribute("data-tab") === tab) {
-          btn.className = "tab-btn flex-1 py-1.5 text-xs font-semibold rounded-lg bg-white text-orange-600 shadow-sm transition";
-        } else {
-          btn.className = "tab-btn flex-1 py-1.5 text-xs font-semibold rounded-lg text-gray-600 hover:text-gray-900 transition";
-        }
-      });
-      renderPartyList();
-    }
-
-    function renderDashboard() {
-      let receivables = 0;
-      let payables = 0;
-      state.parties.forEach(p => {
-        const bal = getPartyBalance(p);
-        if (bal > 0) receivables += bal;
-        else if (bal < 0) payables += Math.abs(bal);
-      });
-      document.getElementById("totalReceivables").textContent = formatMoney(receivables);
-      document.getElementById("totalPayables").textContent = formatMoney(payables);
-      renderPartyList();
-    }
-
-    function renderPartyList() {
-      const container = document.getElementById("partyList");
-      const q = (document.getElementById("searchInput").value || "").toLowerCase().trim();
-
-      const filtered = state.parties.filter(p => {
-        const matchTab = activeTab === "all" || p.type === activeTab;
-        const matchQuery = !q || p.name.toLowerCase().includes(q) || (p.phone || "").includes(q);
-        return matchTab && matchQuery;
-      });
-
-      if (filtered.length === 0) {
-        container.innerHTML = `
-          <div class="bg-white rounded-2xl border border-dashed border-gray-300 p-8 text-center">
-            <i data-lucide="users" class="w-8 h-8 text-gray-300 mx-auto mb-2"></i>
-            <p class="text-sm font-semibold text-gray-500">No parties found</p>
-            <p class="text-xs text-gray-400 mt-1">Tap "+ Add Party" below to start your khata.</p>
-          </div>`;
-        lucide.createIcons();
-        return;
-      }
-
-      container.innerHTML = filtered.map(p => {
-        const bal = getPartyBalance(p);
-        const lastTxn = p.transactions[p.transactions.length - 1];
-        const lastDate = lastTxn ? lastTxn.date : "No entries";
-        const initial = p.name.charAt(0).toUpperCase();
-        const balColor = bal > 0 ? "text-emerald-600" : bal < 0 ? "text-rose-600" : "text-gray-500";
-        const balTag = bal > 0 ? "Get" : bal < 0 ? "Give" : "Settled";
-
-        return `
-          <button onclick="openLedger('${p.id}')" class="w-full bg-white hover:bg-orange-50/40 rounded-2xl border border-gray-100 shadow-sm p-3.5 flex items-center justify-between gap-3 text-left rtl:text-right active:scale-[0.99] transition">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-full bg-orange-100 text-orange-700 font-bold flex items-center justify-center shrink-0">${initial}</div>
-              <div class="min-w-0">
-                <h4 class="font-bold text-sm text-gray-900 truncate">${p.name}</h4>
-                <p class="text-[11px] text-gray-400 truncate capitalize">${p.type} • ${lastDate}</p>
-              </div>
-            </div>
-            <div class="text-right rtl:text-left shrink-0">
-              <p class="font-extrabold text-sm ${balColor}">${formatMoney(Math.abs(bal))}</p>
-              <span class="text-[10px] font-semibold text-gray-400">${balTag}</span>
-            </div>
-          </button>`;
-      }).join("");
-      lucide.createIcons();
-    }
-
-    function openAddPartyModal() {
-      document.getElementById("partyNameInput").value = "";
-      document.getElementById("partyPhoneInput").value = "";
-      document.getElementById("partyTypeInput").value = activeTab === "all" ? "customer" : activeTab;
-      openModal("addPartyModal");
-    }
-
-    function saveNewParty(e) {
-      e.preventDefault();
-      const type = document.getElementById("partyTypeInput").value;
-      const name = document.getElementById("partyNameInput").value.trim();
-      const phone = document.getElementById("partyPhoneInput").value.trim();
-      if (!name) return;
-
-      const newParty = {
-        id: "p_" + Date.now(),
-        type, name, phone,
-        transactions: []
-      };
-      state.parties.unshift(newParty);
-      saveState();
-      closeModal("addPartyModal");
-      setTab(type);
-      renderDashboard();
-      playClickSound();
-      showToast(`${name} added!`);
-    }
-
-    // ==================== LEDGER VIEW ====================
-    function openLedger(partyId) {
-      currentPartyId = partyId;
-      document.getElementById("homeView").classList.add("hidden");
-      document.getElementById("ledgerView").classList.remove("hidden");
-      document.getElementById("ledgerView").classList.add("flex");
-      renderLedger();
-    }
-
-    function closeLedger() {
-      currentPartyId = null;
-      document.getElementById("ledgerView").classList.add("hidden");
-      document.getElementById("ledgerView").classList.remove("flex");
-      document.getElementById("homeView").classList.remove("hidden");
-      renderDashboard();
-    }
-
-    function renderLedger() {
-      const party = state.parties.find(p => p.id === currentPartyId);
-      if (!party) return closeLedger();
-
-      document.getElementById("ledgerPartyName").textContent = party.name;
-      document.getElementById("ledgerPartyMeta").textContent = `${party.type.toUpperCase()}${party.phone ? " • " + party.phone : ""}`;
-      document.getElementById("printPartyInfo").textContent = `Account: ${party.name} (${party.type}) ${party.phone ? " | " + party.phone : ""}`;
-      document.getElementById("printDateInfo").textContent = `Generated on: ${new Date().toLocaleString()}`;
-
-      const bal = getPartyBalance(party);
-      const balEl = document.getElementById("ledgerNetBalance");
-      const tagEl = document.getElementById("ledgerBalanceTag");
-      balEl.textContent = formatMoney(Math.abs(bal));
-
-      if (bal > 0) {
-        balEl.className = "text-2xl font-extrabold text-emerald-600 mt-0.5";
-        tagEl.className = "text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700";
-        tagEl.textContent = "You Will Get";
-      } else if (bal < 0) {
-        balEl.className = "text-2xl font-extrabold text-rose-600 mt-0.5";
-        tagEl.className = "text-xs font-bold px-3 py-1 rounded-full bg-rose-100 text-rose-700";
-        tagEl.textContent = "You Will Give";
-      } else {
-        balEl.className = "text-2xl font-extrabold text-gray-700 mt-0.5";
-        tagEl.className = "text-xs font-bold px-3 py-1 rounded-full bg-gray-100 text-gray-600";
-        tagEl.textContent = "Settled";
-      }
-
-      const list = document.getElementById("ledgerTransactions");
-      if (party.transactions.length === 0) {
-        list.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-xs text-gray-400 border border-dashed border-gray-300">No transactions yet. Tap "YOU GAVE" or "YOU GOT" below.</div>`;
-        return;
-      }
-
-      list.innerHTML = [...party.transactions].reverse().map(t => `
-        <div class="bg-white rounded-xl border border-gray-100 p-3 flex items-center justify-between gap-2 shadow-sm">
-          <div class="min-w-0 flex-1">
-            <p class="text-xs font-semibold text-gray-800 truncate">${t.note || (t.type === "gave" ? "Amount Given" : "Amount Received")}</p>
-            <div class="flex items-center gap-2 mt-0.5">
-              <span class="text-[10px] text-gray-400">${t.date}</span>
-              ${t.receipt ? `<button onclick="viewReceipt('${t.id}')" class="text-[10px] text-orange-600 font-semibold underline no-print">View Receipt</button>` : ""}
-            </div>
-          </div>
-          <div class="flex items-center gap-4 shrink-0 text-xs font-bold">
-            <span class="w-16 text-right ${t.type === "gave" ? "text-rose-600" : "text-gray-200"}">${t.type === "gave" ? formatMoney(t.amount) : "—"}</span>
-            <span class="w-16 text-right ${t.type === "got" ? "text-emerald-600" : "text-gray-200"}">${t.type === "got" ? formatMoney(t.amount) : "—"}</span>
-          </div>
-        </div>
-      `).join("");
-    }
-
-    function openTxnModal(type) {
-      tempReceiptData = "";
-      document.getElementById("txnTypeInput").value = type;
-      document.getElementById("txnAmountInput").value = "";
-      document.getElementById("txnNoteInput").value = "";
-      document.getElementById("txnDateInput").value = new Date().toISOString().split("T")[0];
-      document.getElementById("txnReceiptInput").value = "";
-      document.getElementById("receiptPreviewBox").classList.add("hidden");
-
-      const title = document.getElementById("txnModalTitle");
-      const btn = document.getElementById("txnSubmitBtn");
-      if (type === "gave") {
-        title.textContent = "You Gave (-)";
-        title.className = "font-bold text-lg text-rose-600";
-        btn.className = "w-full bg-rose-600 hover:bg-rose-700 text-white font-bold py-3 rounded-xl shadow-sm active:scale-95 transition";
-      } else {
-        title.textContent = "You Got (+)";
-        title.className = "font-bold text-lg text-emerald-600";
-        btn.className = "w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-sm active:scale-95 transition";
-      }
-      openModal("txnModal");
-    }
-
-    function handleReceiptPreview(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        tempReceiptData = e.target.result;
-        document.getElementById("receiptPreviewImg").src = tempReceiptData;
-        document.getElementById("receiptPreviewBox").classList.remove("hidden");
-      };
-      reader.readAsDataURL(file);
-    }
-
-    function viewReceipt(txnId) {
-      const party = state.parties.find(p => p.id === currentPartyId);
-      const txn = party?.transactions.find(t => t.id === txnId);
-      if (txn?.receipt) {
-        document.getElementById("receiptFullImg").src = txn.receipt;
-        openModal("receiptModal");
-      }
-    }
-
-    function saveTransaction(e) {
-      e.preventDefault();
-      const party = state.parties.find(p => p.id === currentPartyId);
-      if (!party) return;
-
-      const type = document.getElementById("txnTypeInput").value;
-      const amount = parseFloat(document.getElementById("txnAmountInput").value);
-      const note = document.getElementById("txnNoteInput").value.trim();
-      const date = document.getElementById("txnDateInput").value || new Date().toISOString().split("T")[0];
-      if (!amount || amount <= 0) return;
-
-      party.transactions.push({
-        id: "t_" + Date.now(),
-        type, amount, note, date,
-        receipt: tempReceiptData
-      });
-      saveState();
-      closeModal("txnModal");
-      renderLedger();
-      playClickSound();
-      showToast("Entry saved!");
-    }
-
-    function deleteCurrentParty() {
-      const party = state.parties.find(p => p.id === currentPartyId);
-      if (!party) return;
-      state.parties = state.parties.filter(p => p.id !== currentPartyId);
-      saveState();
-      showToast(`${party.name} deleted`);
-      closeLedger();
-    }
-
-    function sendWhatsAppReminder() {
-      const party = state.parties.find(p => p.id === currentPartyId);
-      if (!party) return;
-      const bal = getPartyBalance(party);
-      const sym = CURRENCIES[state.settings.currency]?.symbol || state.settings.currency;
-      const absBal = Math.abs(bal).toFixed(2);
-      const status = bal >= 0 ? "is pending to receive" : "is payable by us";
-      const msg = `Hello ${party.name},\n\nFriendly reminder from *${state.settings.businessName}*.\nYour current balance of *${sym} ${absBal}* ${status}.\n\nThank you! — Sent via Daily Hisab`;
-      const phone = (party.phone || "").replace(/[^0-9]/g, "");
-      const url = `https://wa.me/${phone}?text=${encodeURIComponent(msg)}`;
-      window.open(url, "_blank");
-    }
-
-    function printStatement() {
-      window.print();
-    }
-
-    // ==================== QUICK MODULES ====================
-    function openModule(mod) {
-      const title = document.getElementById("moduleModalTitle");
-      const body = document.getElementById("moduleModalBody");
-
-      if (mod === "cashbook") {
-        title.textContent = "Cashbook (In / Out)";
-        const totalIn = state.cashbook.filter(c => c.type === "in").reduce((a, b) => a + Number(b.amount), 0);
-        const totalOut = state.cashbook.filter(c => c.type === "out").reduce((a, b) => a + Number(b.amount), 0);
-        body.innerHTML = `
-          <div class="grid grid-cols-2 gap-3">
-            <div class="bg-emerald-50 p-3 rounded-2xl text-center border border-emerald-100">
-              <p class="text-[10px] font-bold text-emerald-700 uppercase">Cash In</p>
-              <p class="text-base font-extrabold text-emerald-700">${formatMoney(totalIn)}</p>
-            </div>
-            <div class="bg-rose-50 p-3 rounded-2xl text-center border border-rose-100">
-              <p class="text-[10px] font-bold text-rose-700 uppercase">Cash Out</p>
-              <p class="text-base font-extrabold text-rose-700">${formatMoney(totalOut)}</p>
-            </div>
-          </div>
-          <form onsubmit="addCashEntry(event)" class="bg-gray-50 p-3 rounded-2xl space-y-2 border border-gray-200">
-            <div class="flex gap-2">
-              <select id="cbType" class="border rounded-xl px-2 py-2 text-xs bg-white font-semibold">
-                <option value="in">Cash In (+)</option>
-                <option value="out">Cash Out (-)</option>
-              </select>
-              <input id="cbAmount" required type="number" step="0.01" placeholder="Amount" class="flex-1 border rounded-xl px-3 py-2 text-xs bg-white" />
-            </div>
-            <input id="cbNote" type="text" placeholder="Note..." class="w-full border rounded-xl px-3 py-2 text-xs bg-white" />
-            <button class="w-full bg-orange-600 text-white text-xs font-bold py-2.5 rounded-xl">Add Cash Entry</button>
-          </form>
-          <div class="space-y-2">
-            ${state.cashbook.slice().reverse().map(c => `
-              <div class="flex justify-between items-center p-2.5 bg-white border rounded-xl text-xs">
-                <div><p class="font-semibold text-gray-800">${c.note || c.type.toUpperCase()}</p><p class="text-[10px] text-gray-400">${c.date}</p></div>
-                <span class="font-bold ${c.type === 'in' ? 'text-emerald-600' : 'text-rose-600'}">${c.type === 'in' ? '+' : '-'}${formatMoney(c.amount)}</span>
-              </div>`).join("")}
-          </div>`;
-      } else if (mod === "expense") {
-        title.textContent = "Daily Expense Tracker";
-        const total = state.expenses.reduce((a, b) => a + Number(b.amount), 0);
-        body.innerHTML = `
-          <div class="bg-rose-50 p-3 rounded-2xl border border-rose-100 flex justify-between items-center">
-            <span class="text-xs font-bold text-rose-700">Total Expenses</span>
-            <span class="text-lg font-extrabold text-rose-700">${formatMoney(total)}</span>
-          </div>
-          <form onsubmit="addExpenseEntry(event)" class="bg-gray-50 p-3 rounded-2xl space-y-2 border border-gray-200">
-            <div class="flex gap-2">
-              <input id="exCat" required type="text" placeholder="Category (e.g. Fuel)" class="flex-1 border rounded-xl px-3 py-2 text-xs bg-white" />
-              <input id="exAmount" required type="number" step="0.01" placeholder="Amount" class="w-24 border rounded-xl px-3 py-2 text-xs bg-white" />
-            </div>
-            <input id="exNote" type="text" placeholder="Details..." class="w-full border rounded-xl px-3 py-2 text-xs bg-white" />
-            <button class="w-full bg-orange-600 text-white text-xs font-bold py-2.5 rounded-xl">Add Expense</button>
-          </form>
-          <div class="space-y-2">
-            ${state.expenses.slice().reverse().map(e => `
-              <div class="flex justify-between items-center p-2.5 bg-white border rounded-xl text-xs">
-                <div><p class="font-semibold text-gray-800">${e.category}</p><p class="text-[10px] text-gray-400">${e.note || ""} • ${e.date}</p></div>
-                <span class="font-bold text-rose-600">${formatMoney(e.amount)}</span>
-              </div>`).join("")}
-          </div>`;
-      } else if (mod === "inventory") {
-        title.textContent = "Inventory / Stock";
-        body.innerHTML = `
-          <form onsubmit="addInventoryItem(event)" class="bg-gray-50 p-3 rounded-2xl space-y-2 border border-gray-200">
-            <input id="invName" required type="text" placeholder="Item name" class="w-full border rounded-xl px-3 py-2 text-xs bg-white" />
-            <div class="grid grid-cols-2 gap-2">
-              <input id="invQty" required type="number" placeholder="Qty" class="border rounded-xl px-3 py-2 text-xs bg-white" />
-              <input id="invPrice" required type="number" step="0.01" placeholder="Unit Price" class="border rounded-xl px-3 py-2 text-xs bg-white" />
-            </div>
-            <button class="w-full bg-orange-600 text-white text-xs font-bold py-2.5 rounded-xl">Add Item</button>
-          </form>
-          <div class="space-y-2">
-            ${state.inventory.map(i => `
-              <div class="flex justify-between items-center p-3 bg-white border rounded-xl text-xs">
-                <div><p class="font-bold text-gray-800">${i.name}</p><p class="text-[10px] text-gray-400">Stock: ${i.qty} pcs</p></div>
-                <span class="font-bold text-amber-600">${formatMoney(i.price)}</span>
-              </div>`).join("")}
-          </div>`;
-      } else if (mod === "invoices") {
-        title.textContent = "Quick Invoice Generator";
-        body.innerHTML = `
-          <div class="bg-white border-2 border-dashed border-gray-200 rounded-2xl p-4 space-y-2 text-xs">
-            <div class="flex justify-between items-start border-b pb-2">
-              <div>
-                <h4 class="font-extrabold text-orange-600 text-sm">${state.settings.businessName}</h4>
-                <p class="text-[10px] text-gray-400">Date: ${new Date().toISOString().split("T")[0]}</p>
-              </div>
-              <span class="bg-orange-100 text-orange-700 font-bold px-2 py-0.5 rounded text-[10px]">INVOICE</span>
-            </div>
-            <input id="invCust" type="text" placeholder="Customer Name" class="w-full border rounded-lg px-2 py-1.5 text-xs" />
-            <input id="invDesc" type="text" placeholder="Item / Service Description" class="w-full border rounded-lg px-2 py-1.5 text-xs" />
-            <input id="invTotal" type="number" step="0.01" placeholder="Total Amount" class="w-full border rounded-lg px-2 py-1.5 text-xs font-bold" />
-            <button onclick="window.print()" class="w-full bg-orange-600 text-white font-bold py-2.5 rounded-xl mt-2">Print / Save PDF Invoice</button>
-          </div>`;
-      } else if (mod === "payroll") {
-        title.textContent = "Staff & Payroll";
-        body.innerHTML = `
-          <div class="space-y-2">
-            ${state.staff.map(s => `
-              <div class="flex justify-between items-center p-3 bg-white border rounded-xl text-xs">
-                <div>
-                  <p class="font-bold text-gray-800">${s.name}</p>
-                  <p class="text-[10px] text-gray-400">Salary: ${formatMoney(s.salary)}</p>
-                </div>
-                <button onclick="toggleStaffStatus('${s.id}')" class="px-3 py-1 rounded-full font-bold text-[10px] ${s.status === 'Present' ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'}">${s.status}</button>
-              </div>`).join("")}
-          </div>`;
-      }
-
-      openModal("moduleModal");
-      lucide.createIcons();
-    }
-
-    function addCashEntry(e) {
-      e.preventDefault();
-      state.cashbook.push({
-        id: "c_" + Date.now(),
-        type: document.getElementById("cbType").value,
-        amount: parseFloat(document.getElementById("cbAmount").value),
-        note: document.getElementById("cbNote").value.trim(),
-        date: new Date().toISOString().split("T")[0]
-      });
-      saveState();
-      openModule("cashbook");
-    }
-
-    function addExpenseEntry(e) {
-      e.preventDefault();
-      state.expenses.push({
-        id: "e_" + Date.now(),
-        category: document.getElementById("exCat").value.trim(),
-        amount: parseFloat(document.getElementById("exAmount").value),
-        note: document.getElementById("exNote").value.trim(),
-        date: new Date().toISOString().split("T")[0]
-      });
-      saveState();
-      openModule("expense");
-    }
-
-    function addInventoryItem(e) {
-      e.preventDefault();
-      state.inventory.push({
-        id: "i_" + Date.now(),
-        name: document.getElementById("invName").value.trim(),
-        qty: parseInt(document.getElementById("invQty").value, 10),
-        price: parseFloat(document.getElementById("invPrice").value)
-      });
-      saveState();
-      openModule("inventory");
-    }
-
-    function toggleStaffStatus(id) {
-      const s = state.staff.find(x => x.id === id);
-      if (!s) return;
-      s.status = s.status === "Present" ? "Absent" : "Present";
-      saveState();
-      openModule("payroll");
-    }
-
-    // ==================== PIN LOCK ====================
-    function updatePinToggleUI() {
-      const btn = document.getElementById("pinToggleBtn");
-      if (state.settings.pinEnabled) {
-        btn.textContent = "ON";
-        btn.className = "text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700";
-      } else {
-        btn.textContent = "OFF";
-        btn.className = "text-xs font-bold px-3 py-1 rounded-full bg-gray-200 text-gray-700";
-      }
-    }
-
-    function togglePinSetting() {
-      state.settings.pinEnabled = !state.settings.pinEnabled;
-      saveState();
-      updatePinToggleUI();
-      showToast(state.settings.pinEnabled ? "PIN Lock enabled" : "PIN Lock disabled");
-    }
-
-    function savePinCode() {
-      const val = document.getElementById("pinSetupInput").value.trim();
-      if (!/^\d{4}$/.test(val)) return showToast("Enter exactly 4 digits");
-      state.settings.pinCode = val;
-      state.settings.pinEnabled = true;
-      saveState();
-      updatePinToggleUI();
-      document.getElementById("pinSetupInput").value = "";
-      showToast("4-digit PIN saved & enabled!");
-    }
-
-    function pinKey(k) {
-      if (pinBuffer.length >= 4) return;
-      pinBuffer += k;
-      renderPinDots();
-      if (pinBuffer.length === 4) {
-        if (pinBuffer === state.settings.pinCode) {
-          document.getElementById("pinLockOverlay").classList.add("hidden");
-          pinBuffer = "";
-          renderPinDots();
-        } else {
-          const err = document.getElementById("pinError");
-          err.textContent = "Incorrect PIN. Try again.";
-          err.classList.remove("hidden");
-          pinBuffer = "";
-          setTimeout(() => { renderPinDots(); err.classList.add("hidden"); }, 800);
-        }
-      }
-    }
-    function pinBack() { pinBuffer = pinBuffer.slice(0, -1); renderPinDots(); }
-    function pinClear() { pinBuffer = ""; renderPinDots(); }
-    function renderPinDots() {
-      const dots = document.getElementById("pinDots").children;
-      for (let i = 0; i < 4; i++) {
-        dots[i].className = i < pinBuffer.length
-          ? "w-4 h-4 rounded-full bg-white border-2 border-white"
-          : "w-4 h-4 rounded-full border-2 border-white";
-      }
-    }
-
-    // ==================== BACKUP / EXPORT ====================
-    function exportJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `daily-hisab-backup-${new Date().toISOString().split("T")[0]}.json`;
-      a.click();
-      showToast("JSON Backup downloaded!");
-    }
-
-    function importJSON(event) {
-      const file = event.target.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const parsed = JSON.parse(e.target.result);
-          if (parsed && Array.isArray(parsed.parties)) {
-            state = parsed;
-            saveState();
-            applyLanguage();
-            updateProUI();
-            renderDashboard();
-            showToast("Backup restored successfully!");
-            closeModal("settingsModal");
-          } else {
-            showToast("Invalid backup file.");
-          }
-        } catch (err) {
-          showToast("Error reading JSON file.");
-        }
-      };
-      reader.readAsText(file);
-    }
-
-    function exportCSV() {
-      const rows = [["Party Name", "Type", "Date", "Entry Type", "Amount", "Note"]];
-      state.parties.forEach(p => {
-        p.transactions.forEach(t => {
-          rows.push([`"${p.name}"`, p.type, t.date, t.type, t.amount, `"${(t.note || "").replace(/"/g, '""')}"`]);
-        });
-      });
-      const csv = rows.map(r => r.join(",")).join("\n");
-      const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = `daily-hisab-report-${new Date().toISOString().split("T")[0]}.csv`;
-      a.click();
-      showToast("CSV/Excel report downloaded!");
-    }
-
-    // ==================== INIT ====================
-    window.addEventListener("DOMContentLoaded", () => {
-      loadState();
-      applyLanguage();
-      updateProUI();
-      updatePinToggleUI();
-      renderDashboard();
-      if (state.settings.pinEnabled) {
-        document.getElementById("pinLockOverlay").classList.remove("hidden");
-      }
-      lucide.createIcons();
+</div>
+
+<!-- Settings, Privacy Policy & Copyright Modal -->
+<div id="settingsModal" class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50 no-print">
+  <div class="bg-white rounded-t-3xl w-full max-w-[480px] p-5 space-y-3 max-h-[85vh] overflow-y-auto">
+    <div class="flex items-center justify-between">
+      <h2 class="font-bold text-base">Settings & Legal</h2>
+      <button onclick="closeModal('settingsModal')" class="p-1.5 rounded-full bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="space-y-2 text-sm">
+      <button onclick="setPin()" class="w-full flex items-center justify-between p-3 bg-gray-50 rounded-xl font-medium">
+        <span>🔒 Set / Change 4-Digit PIN Lock</span><i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
+      </button>
+      <button onclick="exportJSON()" class="w-full flex items-center justify-between p-3 bg-gray-50 rounded-xl font-medium">
+        <span>💾 Export Backup (JSON / iCloud Drive)</span><i data-lucide="download" class="w-4 h-4 text-gray-400"></i>
+      </button>
+      <button onclick="exportCSV()" class="w-full flex items-center justify-between p-3 bg-gray-50 rounded-xl font-medium">
+        <span>📊 Export Excel / CSV</span><i data-lucide="file-spreadsheet" class="w-4 h-4 text-gray-400"></i>
+      </button>
+      <label class="w-full flex items-center justify-between p-3 bg-gray-50 rounded-xl font-medium cursor-pointer">
+        <span>📂 Restore Backup (JSON)</span>
+        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+        <i data-lucide="upload" class="w-4 h-4 text-gray-400"></i>
+      </label>
+      <a href="privacy.html" target="_blank" class="w-full flex items-center justify-between p-3 bg-orange-50 text-orange-700 rounded-xl font-semibold">
+        <span>🛡️ Privacy Policy</span><i data-lucide="external-link" class="w-4 h-4"></i>
+      </a>
+    </div>
+    <p class="text-[11px] text-center text-gray-500 pt-3 border-t">
+      © 2026 Niaz Ullah - Web Design & Development. All Rights Reserved.<br />
+      Daily Hisab v1.0 • Global Offline-First Accounting
+    </p>
+  </div>
+</div>
+
+<!-- PIN Lock Screen -->
+<div id="pinScreen" class="fixed inset-0 bg-orange-600 text-white hidden flex-col items-center justify-center p-6 z-[60] no-print">
+  <h2 class="text-xl font-bold mb-2">🔒 Daily Hisab Locked</h2>
+  <p class="text-xs text-orange-100 mb-4">Enter your 4-digit PIN</p>
+  <input id="pinInput" type="password" maxlength="4" class="text-center text-2xl tracking-[0.5em] text-gray-900 bg-white rounded-xl px-4 py-2.5 w-44 outline-none" />
+  <button onclick="unlockPin()" class="mt-4 bg-gray-900 text-white px-6 py-2.5 rounded-xl font-bold text-sm">Unlock</button>
+</div>
+
+<script>
+  const STORAGE_KEY = 'daily_hisab_v1';
+  const I18N = {
+    en: { dir: 'ltr', appName: 'Daily Hisab', subtitle: 'Global Business Ledger', payables: 'Payables (You Gave)', receivables: 'Receivables (You Got)', cashbook: 'Cashbook', inventory: 'Inventory', invoices: 'Invoices', payroll: 'Payroll', expense: 'Expense', addParty: 'Add Party', aiHelp: 'AI Help' },
+    ur: { dir: 'rtl', appName: 'ڈیلی حساب', subtitle: 'گلوبل بزنس کھاتہ', payables: 'آپ نے دیے', receivables: 'آپ نے لیے', cashbook: 'کیش بک', inventory: 'اسٹاک', invoices: 'بل', payroll: 'تنخواہ', expense: 'خرچہ', addParty: 'نیا کھاتہ', aiHelp: 'AI مدد' },
+    ar: { dir: 'rtl', appName: 'الحساب اليومي', subtitle: 'دفتر حسابات الأعمال', payables: 'لك (أعطيت)', receivables: 'عليك (استلمت)', cashbook: 'الصندوق', inventory: 'المخزون', invoices: 'الفواتير', payroll: 'الرواتب', expense: 'المصروفات', addParty: 'إضافة حساب', aiHelp: 'مساعدة AI' }
+  };
+  const PRICES = { SAR: '7.50 SAR', PKR: '550 PKR', USD: '$1.99', AED: '7.50 AED', INR: '₹149', BDT: '200 BDT', EUR: '€1.99', GBP: '£1.79' };
+
+  let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
+    lang: (navigator.language || 'en').startsWith('ur') ? 'ur' : (navigator.language || 'en').startsWith('ar') ? 'ar' : 'en',
+    currency: 'SAR',
+    hideBalance: false,
+    isPro: false,
+    pin: '',
+    parties: [
+      { id: 1, name: 'Ali Traders', phone: '966500000001', type: 'customer', txs: [{ type: 'gave', amount: 500, note: 'Invoice #101', date: new Date().toLocaleDateString() }] },
+      { id: 2, name: 'Al Noor Supply', phone: '966500000002', type: 'supplier', txs: [{ type: 'got', amount: 300, note: 'Stock', date: new Date().toLocaleDateString() }] }
+    ],
+    modules: { cashbook: [], inventory: [], invoices: [], payroll: [], expense: [] }
+  };
+
+  let activeTab = 'all';
+  let activePartyId = null;
+  let activeModule = 'cashbook';
+
+  function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function fmt(n) { return state.hideBalance ? '••••' : `${Number(n || 0).toLocaleString()} ${state.currency}`; }
+
+  function applyLang() {
+    const t = I18N[state.lang] || I18N.en;
+    document.documentElement.lang = state.lang;
+    document.documentElement.dir = t.dir;
+    document.getElementById('langSelect').value = state.lang;
+    document.getElementById('currencySelect').value = state.currency;
+    document.getElementById('proPrice').textContent = `${PRICES[state.currency] || '$1.99'} (One-Time)`;
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+      const k = el.getAttribute('data-i18n');
+      if (t[k]) el.textContent = t[k];
     });
-  </script>
+    if (state.isPro) {
+      document.getElementById('adBanner').classList.add('hidden');
+      document.getElementById('proBadgeText').textContent = 'PRO ✓';
+    }
+  }
+
+  function changeLanguage(l) { state.lang = l; saveState(); applyLang(); }
+  function changeCurrency(c) { state.currency = c; saveState(); applyLang(); renderParties(); }
+  function toggleHideBalance() { state.hideBalance = !state.hideBalance; saveState(); renderParties(); }
+
+  function partyBalance(p) {
+    return (p.txs || []).reduce((sum, tx) => sum + (tx.type === 'got' ? Number(tx.amount) : -Number(tx.amount)), 0);
+  }
+
+  function setTab(t) {
+    activeTab = t;
+    ['all', 'customer', 'supplier', 'bank'].forEach(k => {
+      const el = document.getElementById('tab-' + k);
+      el.className = k === t ? 'flex-1 py-1.5 rounded-lg bg-white text-orange-600 shadow-sm' : 'flex-1 py-1.5 rounded-lg text-gray-600';
+    });
+    renderParties();
+  }
+
+  function renderParties() {
+    const q = (document.getElementById('searchInput').value || '').toLowerCase();
+    let totalPay = 0, totalRec = 0;
+    state.parties.forEach(p => {
+      const b = partyBalance(p);
+      if (b < 0) totalPay += Math.abs(b);
+      else totalRec += b;
+    });
+    document.getElementById('totalPayable').textContent = fmt(totalPay);
+    document.getElementById('totalReceivable').textContent = fmt(totalRec);
+
+    const list = state.parties.filter(p => (activeTab === 'all' || p.type === activeTab) && p.name.toLowerCase().includes(q));
+    const el = document.getElementById('partyList');
+    if (!list.length) {
+      el.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-gray-400">No records found. Tap <strong>+ Add Party</strong> to start.</div>`;
+      return;
+    }
+    el.innerHTML = list.map(p => {
+      const b = partyBalance(p);
+      const col = b < 0 ? 'text-red-600' : b > 0 ? 'text-emerald-600' : 'text-gray-500';
+      const lbl = b < 0 ? 'Payable' : b > 0 ? 'Receivable' : 'Settled';
+      return `<div onclick="openLedger(${p.id})" class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 flex items-center justify-between cursor-pointer active:scale-[0.99]">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-orange-100 text-orange-700 font-bold flex items-center justify-center">${p.name.charAt(0).toUpperCase()}</div>
+          <div>
+            <p class="font-bold text-sm text-gray-900">${p.name}</p>
+            <p class="text-[11px] text-gray-400 capitalize">${p.type} • ${(p.txs[p.txs.length - 1]?.date) || 'New'}</p>
+          </div>
+        </div>
+        <div class="text-end">
+          <p class="font-extrabold text-sm ${col}">${fmt(Math.abs(b))}</p>
+          <p class="text-[10px] text-gray-400">${lbl}</p>
+        </div>
+      </div>`;
+    }).join('');
+    lucide.createIcons();
+  }
+
+  function openModal(id) { document.getElementById(id).classList.remove('hidden'); document.getElementById(id).classList.add('flex'); }
+  function closeModal(id) { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('flex'); }
+
+  function saveParty() {
+    const name = document.getElementById('partyName').value.trim();
+    if (!name) return alert('Enter name');
+    const phone = document.getElementById('partyPhone').value.trim();
+    const type = document.getElementById('partyType').value;
+    const op = Number(document.getElementById('partyOpening').value || 0);
+    const txs = op > 0 ? [{ type: 'gave', amount: op, note: 'Opening Balance', date: new Date().toLocaleDateString() }] : [];
+    state.parties.unshift({ id: Date.now(), name, phone, type, txs });
+    document.getElementById('partyName').value = '';
+    document.getElementById('partyPhone').value = '';
+    document.getElementById('partyOpening').value = '';
+    saveState(); closeModal('addPartyModal'); renderParties();
+  }
+
+  function openLedger(id) {
+    activePartyId = id;
+    const p = state.parties.find(x => x.id === id);
+    if (!p) return;
+    document.getElementById('ledgerTitle').textContent = p.name;
+    const b = partyBalance(p);
+    document.getElementById('ledgerBalance').textContent = `${b < 0 ? 'Payable' : 'Receivable'}: ${fmt(Math.abs(b))}`;
+    document.getElementById('ledgerEntries').innerHTML = (p.txs || []).slice().reverse().map(tx => `
+      <div class="p-2.5 rounded-xl border border-gray-100 flex justify-between items-center text-xs bg-gray-50">
+        <div><p class="font-semibold">${tx.note || (tx.type === 'gave' ? 'You Gave' : 'You Got')}</p><p class="text-[10px] text-gray-400">${tx.date}</p></div>
+        <span class="font-bold ${tx.type === 'gave' ? 'text-red-600' : 'text-emerald-600'}">${tx.type === 'gave' ? '-' : '+'} ${fmt(tx.amount)}</span>
+      </div>`).join('') || '<p class="text-xs text-gray-400 text-center py-4">No transactions yet</p>';
+    openModal('ledgerModal');
+  }
+
+  function addTransaction(type) {
+    const amount = Number(document.getElementById('txAmount').value);
+    if (!amount || amount <= 0) return alert('Enter valid amount');
+    const note = document.getElementById('txNote').value.trim();
+    const p = state.parties.find(x => x.id === activePartyId);
+    if (!p) return;
+    p.txs.push({ type, amount, note, date: new Date().toLocaleDateString() });
+    document.getElementById('txAmount').value = '';
+    document.getElementById('txNote').value = '';
+    saveState(); renderParties(); openLedger(activePartyId);
+  }
+
+  function sendWhatsAppReminder() {
+    const p = state.parties.find(x => x.id === activePartyId);
+    if (!p) return;
+    const b = Math.abs(partyBalance(p));
+    const msg = encodeURIComponent(`Assalam-o-Alaikum ${p.name}, your current balance on Daily Hisab is ${b} ${state.currency}. Thank you!`);
+    window.open(`https://wa.me/${(p.phone || '').replace(/\D/g, '')}?text=${msg}`, '_blank');
+  }
+
+  function openModule(name) {
+    activeModule = name;
+    document.getElementById('moduleTitle').textContent = name.toUpperCase();
+    const items = state.modules[name] || [];
+    document.getElementById('moduleList').innerHTML = items.slice().reverse().map(i => `
+      <div class="p-2.5 bg-gray-50 rounded-xl flex justify-between text-xs">
+        <span><strong>${i.desc}</strong> <span class="text-gray-400">(${i.date})</span></span>
+        <span class="font-bold text-orange-600">${fmt(i.amt)}</span>
+      </div>`).join('') || '<p class="text-xs text-gray-400 text-center py-3">No entries yet.</p>';
+    openModal('moduleModal');
+  }
+
+  function saveModuleEntry() {
+    const desc = document.getElementById('modDesc').value.trim();
+    const amt = Number(document.getElementById('modAmt').value || 0);
+    if (!desc) return alert('Enter title/item');
+    state.modules[activeModule].push({ desc, amt, date: new Date().toLocaleDateString() });
+    document.getElementById('modDesc').value = '';
+    document.getElementById('modAmt').value = '';
+    saveState(); openModule(activeModule);
+  }
+
+  function askAI(q) {
+    if (!q || !q.trim()) return;
+    const chat = document.getElementById('aiChat');
+    chat.innerHTML += `<div class="bg-orange-600 text-white p-2.5 rounded-xl ms-auto max-w-[85%]">${q}</div>`;
+    const ql = q.toLowerCase();
+    let totalPay = 0, totalRec = 0;
+    state.parties.forEach(p => { const b = partyBalance(p); if (b < 0) totalPay += Math.abs(b); else totalRec += b; });
+    let ans = 'I can help with Total Hisab, PIN Lock, Backup (JSON/CSV), WhatsApp Reminders, Currency change, and PRO upgrade.';
+    if (ql.includes('total') || ql.includes('hisab')) ans = `Live Summary: You have ${state.parties.length} parties. Total Payables: ${fmt(totalPay)} | Total Receivables: ${fmt(totalRec)}.`;
+    else if (ql.includes('backup') || ql.includes('icloud') || ql.includes('export')) ans = 'Open Settings (top right) → tap "Export Backup (JSON)" to save on your device or iCloud Drive, or "Export Excel / CSV".';
+    else if (ql.includes('pin') || ql.includes('lock')) ans = 'Open Settings → "Set / Change 4-Digit PIN Lock" to secure your Daily Hisab app.';
+    else if (ql.includes('whatsapp') || ql.includes('remind')) ans = 'Tap any customer/supplier → tap the green "Remind" button to send their balance directly on WhatsApp.';
+    else if (ql.includes('pro') || ql.includes('price') || ql.includes('ad')) ans = `Lifetime PRO is a one-time payment of ${PRICES[state.currency] || '$1.99'} (no monthly fee) and removes all ads forever.`;
+    chat.innerHTML += `<div class="bg-gray-100 text-gray-800 p-2.5 rounded-xl me-auto max-w-[85%]">${ans}</div>`;
+    chat.scrollTop = chat.scrollHeight;
+  }
+
+  function activatePro() { state.isPro = true; saveState(); applyLang(); closeModal('proModal'); alert('Lifetime PRO activated!'); }
+  function setPin() { const p = prompt('Enter 4-digit PIN (leave blank to disable):', state.pin || ''); if (p !== null) { state.pin = p.trim().slice(0, 4); saveState(); alert(state.pin ? 'PIN Lock Enabled' : 'PIN Lock Disabled'); } }
+  function unlockPin() { if (document.getElementById('pinInput').value === state.pin) { document.getElementById('pinScreen').classList.add('hidden'); } else { alert('Wrong PIN'); } }
+
+  function exportJSON() {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }));
+    a.download = `daily-hisab-backup-${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+  }
+  function importJSON(e) {
+    const f = e.target.files[0]; if (!f) return;
+    const r = new FileReader();
+    r.onload = () => { try { state = JSON.parse(r.result); saveState(); applyLang(); renderParties(); alert('Backup restored!'); } catch { alert('Invalid backup file'); } };
+    r.readAsText(f);
+  }
+  function exportCSV() {
+    const rows = [['Name', 'Phone', 'Type', 'Balance', 'Currency']];
+    state.parties.forEach(p => rows.push([p.name, p.phone, p.type, partyBalance(p), state.currency]));
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([rows.map(r => r.join(',')).join('\n')], { type: 'text/csv' }));
+    a.download = `daily-hisab-${new Date().toISOString().slice(0,10)}.csv`;
+    a.click();
+  }
+
+  applyLang();
+  renderParties();
+  lucide.createIcons();
+  if (state.pin) {
+    document.getElementById('pinScreen').classList.remove('hidden');
+    document.getElementById('pinScreen').classList.add('flex');
+  }
+</script>
 </body>
 </html>
