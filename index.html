@@ -22,39 +22,45 @@
   <style>
     :root { --font-sans: 'Inter', 'Noto Sans Arabic', system-ui, -apple-system, sans-serif; }
     body { font-family: var(--font-sans); background: #f3f4f6; -webkit-tap-highlight-color: transparent; }
-    .app-shell { max-width: 480px; min-height: 100vh; margin: 0 auto; background: #f9fafb; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.12); padding-bottom: 120px; }
+    .app-shell { max-width: 480px; min-height: 100vh; margin: 0 auto; background: #f9fafb; position: relative; box-shadow: 0 10px 40px rgba(0,0,0,0.12); padding-bottom: 110px; }
+    .drawer-panel { transition: transform 0.25s ease; }
     ::-webkit-scrollbar { width: 4px; height: 4px; }
     ::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 9999px; }
     @media print {
       .no-print { display: none !important; }
-      .app-shell { box-shadow: none; max-width: 100%; padding-bottom: 0; }
+      .app-shell { box-shadow: none; max-width: 100%; padding-bottom: 0; background: #fff; }
+      #invoicePrintArea { display: block !important; }
     }
   </style>
 </head>
 <body>
 <div class="app-shell" id="app">
-  <!-- Header -->
-  <header class="bg-gradient-to-r from-orange-600 to-orange-500 text-white px-4 pt-4 pb-16 rounded-b-3xl shadow-md no-print">
+  <!-- Sticky Top Dashboard Header -->
+  <header class="sticky top-0 z-40 bg-gradient-to-r from-orange-600 to-orange-500 text-white px-4 pt-3.5 pb-3 shadow-md no-print">
     <div class="flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center font-extrabold text-lg">DH</div>
-        <div>
-          <h1 class="font-bold text-base leading-tight" data-i18n="appName">Daily Hisab</h1>
-          <p class="text-[11px] text-orange-100" data-i18n="subtitle">Global Business Ledger</p>
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-white/20 flex items-center justify-center font-extrabold text-base shrink-0">DH</div>
+        <div class="min-w-0">
+          <h1 class="font-bold text-base leading-tight truncate" data-i18n="appName">Daily Hisab</h1>
+          <p id="headerUserSubtitle" class="text-[11px] text-orange-100 truncate" data-i18n="subtitle">Global Business Ledger</p>
         </div>
       </div>
-      <div class="flex items-center gap-1.5">
-        <button onclick="openModal('proModal')" class="bg-amber-400 text-gray-900 text-[11px] font-bold px-2.5 py-1 rounded-full shadow flex items-center gap-1">
-          <span>👑</span> <span id="proBadgeText">PRO</span>
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button onclick="openModal('giftModal')" class="p-2 rounded-full bg-white/15 hover:bg-white/25 relative" title="Free Monthly Gift">
+          <i data-lucide="gift" class="w-4 h-4"></i>
+          <span class="absolute top-1 end-1 w-2 h-2 bg-amber-300 rounded-full"></span>
         </button>
-        <button onclick="openModal('settingsModal')" class="p-2 rounded-full bg-white/15 hover:bg-white/25" title="Settings">
-          <i data-lucide="settings" class="w-4 h-4"></i>
+        <button onclick="openModal('loginModal')" class="p-2 rounded-full bg-white/15 hover:bg-white/25" title="Account / Login">
+          <i data-lucide="user" class="w-4 h-4"></i>
+        </button>
+        <button onclick="toggleDrawer(true)" class="p-2 rounded-full bg-white/20 hover:bg-white/30" title="Menu">
+          <i data-lucide="menu" class="w-4 h-4"></i>
         </button>
       </div>
     </div>
 
-    <!-- Language & Currency Selectors -->
-    <div class="flex items-center gap-2 mt-3">
+    <!-- Language, Currency & Privacy Toggle -->
+    <div class="flex items-center gap-2 mt-2.5">
       <select id="langSelect" onchange="changeLanguage(this.value)" class="bg-white/20 text-white text-xs font-medium rounded-lg px-2 py-1.5 outline-none border border-white/20">
         <option value="en" class="text-gray-900">English</option>
         <option value="ur" class="text-gray-900">اردو</option>
@@ -70,15 +76,18 @@
         <option value="EUR" class="text-gray-900">EUR (€)</option>
         <option value="GBP" class="text-gray-900">GBP (£)</option>
       </select>
+      <button onclick="openModal('proModal')" class="bg-amber-400 text-gray-900 text-[10px] font-extrabold px-2 py-1.5 rounded-lg flex items-center gap-1">
+        <span>👑</span> <span id="proBadgeText">PRO</span>
+      </button>
       <button onclick="toggleHideBalance()" class="ms-auto bg-white/20 p-1.5 rounded-lg" title="Hide/Show Balance">
         <i id="eyeIcon" data-lucide="eye" class="w-4 h-4"></i>
       </button>
     </div>
   </header>
 
-  <!-- Summary Card -->
-  <section class="px-4 -mt-12 no-print">
-    <div class="bg-white rounded-2xl shadow-lg p-4 border border-gray-100">
+  <!-- Summary Dashboard Card -->
+  <section class="px-4 mt-3 no-print">
+    <div class="bg-white rounded-2xl shadow-sm p-4 border border-gray-100">
       <div class="grid grid-cols-2 divide-x divide-gray-100 text-center">
         <div class="px-2">
           <p class="text-[11px] font-medium text-gray-500" data-i18n="payables">Payables (You Gave)</p>
@@ -100,11 +109,11 @@
           <span class="w-10 h-10 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center"><i data-lucide="package" class="w-5 h-5"></i></span>
           <span class="text-[10px] font-semibold text-gray-700" data-i18n="inventory">Inventory</span>
         </button>
-        <button onclick="openModule('invoices')" class="flex flex-col items-center gap-1">
+        <button onclick="openInvoiceModal()" class="flex flex-col items-center gap-1">
           <span class="w-10 h-10 rounded-xl bg-purple-50 text-purple-600 flex items-center justify-center"><i data-lucide="file-text" class="w-5 h-5"></i></span>
           <span class="text-[10px] font-semibold text-gray-700" data-i18n="invoices">Invoices</span>
         </button>
-        <button onclick="openModule('payroll')" class="flex flex-col items-center gap-1">
+        <button onclick="openPayrollModal()" class="flex flex-col items-center gap-1">
           <span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="users" class="w-5 h-5"></i></span>
           <span class="text-[10px] font-semibold text-gray-700" data-i18n="payroll">Payroll</span>
         </button>
@@ -116,15 +125,29 @@
     </div>
   </section>
 
+  <!-- Free Gift Promo Strip -->
+  <section class="px-4 mt-3 no-print">
+    <button onclick="openModal('giftModal')" class="w-full bg-gradient-to-r from-amber-50 to-orange-50 border border-orange-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between text-start">
+      <div class="flex items-center gap-2.5">
+        <span class="text-xl">🎁</span>
+        <div>
+          <p class="text-xs font-bold text-orange-900">Monthly Free Giveaway — Top 3 Winners</p>
+          <p id="miniGiftProgress" class="text-[11px] text-orange-700">100% Free • Tap to view prizes</p>
+        </div>
+      </div>
+      <i data-lucide="chevron-right" class="w-4 h-4 text-orange-600"></i>
+    </button>
+  </section>
+
   <!-- Tabs & Search -->
-  <section class="px-4 mt-4 no-print">
+  <section class="px-4 mt-3 no-print">
     <div class="flex gap-1.5 bg-gray-200/70 p-1 rounded-xl text-xs font-semibold">
       <button onclick="setTab('all')" id="tab-all" class="flex-1 py-1.5 rounded-lg bg-white text-orange-600 shadow-sm">All</button>
       <button onclick="setTab('customer')" id="tab-customer" class="flex-1 py-1.5 rounded-lg text-gray-600">Customers</button>
       <button onclick="setTab('supplier')" id="tab-supplier" class="flex-1 py-1.5 rounded-lg text-gray-600">Suppliers</button>
       <button onclick="setTab('bank')" id="tab-bank" class="flex-1 py-1.5 rounded-lg text-gray-600">Banks</button>
     </div>
-    <div class="flex items-center gap-2 mt-3">
+    <div class="flex items-center gap-2 mt-2.5">
       <div class="relative flex-1">
         <i data-lucide="search" class="w-4 h-4 text-gray-400 absolute top-2.5 start-3"></i>
         <input id="searchInput" oninput="renderParties()" type="text" placeholder="Search customer, supplier..." class="w-full bg-white border border-gray-200 rounded-xl py-2 ps-9 pe-3 text-sm outline-none focus:border-orange-500" />
@@ -136,11 +159,10 @@
   </section>
 
   <!-- Party List -->
-  <main class="px-4 mt-3 grid grid-cols-1 md:grid-cols-2 gap-2.5" id="partyList"></main>
+  <main class="px-4 mt-3 space-y-2.5 no-print" id="partyList"></main>
 
-
-  <!-- Floating Buttons -->
-  <div class="fixed bottom-16 left-0 right-0 max-w-5xl mx-auto px-4 flex items-center justify-between pointer-events-none no-print z-30">
+  <!-- Floating Action Buttons -->
+  <div class="fixed bottom-5 left-0 right-0 max-w-[480px] mx-auto px-4 flex items-center justify-between pointer-events-none no-print z-30">
     <button onclick="openModal('aiModal')" class="pointer-events-auto bg-gray-900 text-white px-3.5 py-2.5 rounded-full shadow-lg flex items-center gap-2 text-xs font-bold hover:bg-gray-800">
       <i data-lucide="bot" class="w-4 h-4 text-amber-400"></i>
       <span data-i18n="aiHelp">AI Help</span>
@@ -150,14 +172,193 @@
       <span data-i18n="addParty">Add Party</span>
     </button>
   </div>
+</div>
 
-  <!-- Bottom AdMob Banner (Hidden for PRO) -->
-  <div id="adBanner" class="fixed bottom-0 left-0 right-0 max-w-5xl mx-auto bg-white border-t border-gray-200 px-3 py-2 flex items-center justify-between text-xs no-print z-20">
-    <div class="flex items-center gap-2">
-      <span class="bg-amber-100 text-amber-800 font-bold text-[10px] px-1.5 py-0.5 rounded">AD</span>
-      <span class="text-gray-600 truncate">Daily Hisab Free — Remove ads forever!</span>
+<!-- Right Side Menu Drawer -->
+<div id="sideDrawerOverlay" class="fixed inset-0 bg-black/50 hidden z-50 no-print" onclick="toggleDrawer(false)">
+  <aside id="sideDrawerPanel" class="drawer-panel absolute top-0 right-0 h-full w-72 bg-white shadow-2xl p-5 flex flex-col overflow-y-auto translate-x-full" onclick="event.stopPropagation()">
+    <div class="flex items-center justify-between pb-3 border-b">
+      <div>
+        <h2 class="font-bold text-base text-gray-900">Daily Hisab</h2>
+        <p id="drawerUserEmail" class="text-[11px] text-gray-500">Not logged in (Offline Mode)</p>
+      </div>
+      <button onclick="toggleDrawer(false)" class="p-1.5 rounded-full bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
     </div>
-    <button onclick="openModal('proModal')" class="text-orange-600 font-bold whitespace-nowrap">Upgrade</button>
+
+    <nav class="space-y-2 mt-4 text-sm flex-1">
+      <button onclick="toggleDrawer(false); openModal('loginModal')" class="w-full flex items-center gap-3 p-3 bg-orange-50 text-orange-700 rounded-xl font-semibold">
+        <i data-lucide="user-circle" class="w-4 h-4"></i> <span>Account / Mobile & Email Login</span>
+      </button>
+      <button onclick="toggleDrawer(false); openModal('giftModal')" class="w-full flex items-center gap-3 p-3 bg-amber-50 text-amber-800 rounded-xl font-semibold">
+        <i data-lucide="gift" class="w-4 h-4"></i> <span>Monthly Free Gift & Winners</span>
+      </button>
+      <button onclick="toggleDrawer(false); openInvoiceModal()" class="w-full flex items-center gap-3 p-3 bg-gray-50 text-gray-700 rounded-xl font-medium">
+        <i data-lucide="file-text" class="w-4 h-4"></i> <span>Smart Invoice Builder</span>
+      </button>
+      <button onclick="toggleDrawer(false); openPayrollModal()" class="w-full flex items-center gap-3 p-3 bg-gray-50 text-gray-700 rounded-xl font-medium">
+        <i data-lucide="users" class="w-4 h-4"></i> <span>Staff Payroll & Attendance</span>
+      </button>
+      <button onclick="setPin()" class="w-full flex items-center gap-3 p-3 bg-gray-50 text-gray-700 rounded-xl font-medium">
+        <i data-lucide="lock" class="w-4 h-4"></i> <span>Set / Change 4-Digit PIN</span>
+      </button>
+      <button onclick="exportJSON()" class="w-full flex items-center gap-3 p-3 bg-gray-50 text-gray-700 rounded-xl font-medium">
+        <i data-lucide="download" class="w-4 h-4"></i> <span>Export Backup (JSON)</span>
+      </button>
+      <button onclick="exportCSV()" class="w-full flex items-center gap-3 p-3 bg-gray-50 text-gray-700 rounded-xl font-medium">
+        <i data-lucide="file-spreadsheet" class="w-4 h-4"></i> <span>Export Excel / CSV</span>
+      </button>
+      <label class="w-full flex items-center gap-3 p-3 bg-gray-50 text-gray-700 rounded-xl font-medium cursor-pointer">
+        <i data-lucide="upload" class="w-4 h-4"></i> <span>Restore Backup (JSON)</span>
+        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
+      </label>
+      <button onclick="clearDemoData()" class="w-full flex items-center gap-3 p-3 bg-red-50 text-red-600 rounded-xl font-semibold">
+        <i data-lucide="trash-2" class="w-4 h-4"></i> <span>Clear Demo / Old Parties</span>
+      </button>
+      <a href="privacy.html" target="_blank" class="w-full flex items-center gap-3 p-3 bg-gray-50 text-gray-700 rounded-xl font-medium">
+        <i data-lucide="shield-check" class="w-4 h-4"></i> <span>Privacy Policy</span>
+      </a>
+    </nav>
+
+    <p class="text-[10px] text-center text-gray-400 pt-3 border-t mt-4">
+      © 2026 Niaz Ullah - Web Design & Development<br />
+      Daily Hisab v1.1 • Offline-First Accounting
+    </p>
+  </aside>
+</div>
+
+<!-- Account / Mobile & Email Login Modal -->
+<div id="loginModal" class="fixed inset-0 bg-black/50 hidden items-center justify-center p-4 z-50 no-print">
+  <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-xl">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-bold text-base">Account / Login</h2>
+      <button onclick="closeModal('loginModal')" class="p-1.5 rounded-full bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <p class="text-xs text-gray-500 mb-3">Enter your mobile number or email to personalize your Daily Hisab account. Cloud sync requires connecting Firebase later.</p>
+    <div class="space-y-3">
+      <input id="accName" type="text" placeholder="Business / Your Name" class="w-full border rounded-xl px-3 py-2 text-sm outline-none focus:border-orange-500" />
+      <input id="accContact" type="text" placeholder="Email or Mobile (+966 / +92...)" class="w-full border rounded-xl px-3 py-2 text-sm outline-none focus:border-orange-500" />
+      <button onclick="saveAccount()" class="w-full py-2.5 rounded-xl bg-orange-600 text-white text-sm font-bold">Save / Sign In</button>
+      <button onclick="logoutAccount()" class="w-full py-2 rounded-xl bg-gray-100 text-gray-600 text-xs font-semibold">Sign Out</button>
+    </div>
+  </div>
+</div>
+
+<!-- Monthly Free Giveaway & Top 3 Winners Modal -->
+<div id="giftModal" class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50 no-print">
+  <div class="bg-white rounded-t-3xl w-full max-w-[480px] p-5 max-h-[88vh] overflow-y-auto" dir="rtl">
+    <div class="flex items-center justify-between mb-3">
+      <div class="flex items-center gap-2">
+        <span class="text-xl">🎁</span>
+        <h2 class="font-bold text-base text-orange-900">ماہانہ مفت گفٹ</h2>
+        <span class="bg-orange-600 text-white text-[10px] font-bold px-2 py-0.5 rounded-full">100% مفت</span>
+      </div>
+      <button onclick="closeModal('giftModal')" class="p-1.5 rounded-full bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+
+    <p class="text-xs font-bold text-orange-900 mb-2">گفٹ میں کیا کیا مل سکتا ہے؟</p>
+    <div class="grid grid-cols-2 gap-2 mb-4">
+      <div class="bg-orange-50 border border-orange-200 rounded-xl p-2.5 text-xs font-semibold text-gray-800">📱 موبائل ایزی لوڈ / پیکج</div>
+      <div class="bg-orange-50 border border-orange-200 rounded-xl p-2.5 text-xs font-semibold text-gray-800">🎮 Google Play / گیم کارڈ</div>
+      <div class="bg-orange-50 border border-orange-200 rounded-xl p-2.5 text-xs font-semibold text-gray-800">🛒 Daraz / Noon واؤچر</div>
+      <div class="bg-orange-50 border border-orange-200 rounded-xl p-2.5 text-xs font-semibold text-gray-800">⭐ Daily Hisab PRO رسائی</div>
+    </div>
+
+    <p class="text-xs font-bold text-orange-900 mb-2">🏆 اس مہینے کے ٹاپ 3 ونر (قرعہ اندازی)</p>
+    <div id="dhWinnersList" class="bg-gray-50 border border-orange-200 rounded-xl p-3 space-y-2 mb-4"></div>
+
+    <div class="mb-4">
+      <div class="flex justify-between text-xs font-semibold text-orange-900 mb-1.5">
+        <span>آپ کی حاضری (شرط: 7 دن استعمال):</span>
+        <span id="dhDaysText">1 / 7 دن</span>
+      </div>
+      <div class="w-full h-2.5 bg-orange-100 rounded-full overflow-hidden">
+        <div id="dhDaysBar" class="h-full bg-orange-600 transition-all duration-300" style="width:14%"></div>
+      </div>
+    </div>
+
+    <button onclick="shareDailyHisab()" class="w-full py-2.5 rounded-xl bg-orange-600 text-white text-sm font-bold flex items-center justify-center gap-2">
+      <span>📲 دوستوں کو دعوت دیں (ایپ شیئر کریں)</span>
+    </button>
+
+    <p class="text-[11px] text-gray-500 mt-3 pt-2 border-t border-dashed border-orange-200 leading-relaxed">
+      * شمولیت 100% مفت ہے، کوئی فیس یا خریداری ضروری نہیں۔ فاتحین کا انتخاب ہر مہینے کی آخری تاریخ کو شفاف طریقے سے کیا جائے گا۔ یہ انعامی پروگرام صرف Daily Hisab کی طرف سے ہے اور Google یا Play Store اس کے اسپانسر نہیں ہیں۔
+    </p>
+  </div>
+</div>
+
+<!-- Smart Invoice Modal -->
+<div id="invoiceModal" class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50">
+  <div class="bg-white rounded-t-3xl w-full max-w-[480px] p-5 max-h-[90vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-3 no-print">
+      <h2 class="font-bold text-base">Smart Invoice</h2>
+      <button onclick="closeModal('invoiceModal')" class="p-1.5 rounded-full bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+
+    <!-- Theme Color Picker -->
+    <div class="flex items-center gap-2 mb-3 no-print">
+      <span class="text-xs font-semibold text-gray-600">Color:</span>
+      <button onclick="setInvoiceColor('#ea580c')" class="w-6 h-6 rounded-full bg-orange-600 border-2 border-gray-300"></button>
+      <button onclick="setInvoiceColor('#2563eb')" class="w-6 h-6 rounded-full bg-blue-600 border-2 border-gray-300"></button>
+      <button onclick="setInvoiceColor('#059669')" class="w-6 h-6 rounded-full bg-emerald-600 border-2 border-gray-300"></button>
+      <button onclick="setInvoiceColor('#111827')" class="w-6 h-6 rounded-full bg-gray-900 border-2 border-gray-300"></button>
+    </div>
+
+    <!-- Invoice Inputs -->
+    <div class="space-y-2 mb-3 no-print">
+      <input id="invClient" type="text" placeholder="Client / Customer Name" class="w-full border rounded-xl px-3 py-2 text-sm outline-none" />
+      <div class="grid grid-cols-3 gap-2">
+        <input id="invItemName" type="text" placeholder="Item / Service" class="col-span-2 border rounded-xl px-3 py-2 text-sm outline-none" />
+        <input id="invItemQty" type="number" value="1" placeholder="Qty" class="border rounded-xl px-3 py-2 text-sm outline-none" />
+      </div>
+      <div class="flex gap-2">
+        <input id="invItemPrice" type="number" placeholder="Price" class="flex-1 border rounded-xl px-3 py-2 text-sm outline-none" />
+        <button onclick="addInvoiceItem()" class="bg-gray-900 text-white px-4 rounded-xl text-xs font-bold">+ Add Item</button>
+      </div>
+    </div>
+
+    <!-- Live Invoice Preview -->
+    <div id="invoicePrintArea" class="border rounded-2xl overflow-hidden shadow-sm bg-white">
+      <div id="invHeaderBar" class="p-4 text-white flex justify-between items-center" style="background:#ea580c">
+        <div>
+          <h3 class="font-extrabold text-lg">INVOICE</h3>
+          <p id="invBizName" class="text-[11px] opacity-90">Daily Hisab Business</p>
+        </div>
+        <div class="text-end text-[11px]">
+          <p id="invNumber">#INV-1001</p>
+          <p id="invDate"></p>
+        </div>
+      </div>
+      <div class="p-4 text-xs">
+        <p class="text-gray-500">Bill To: <strong id="invClientPreview" class="text-gray-900">Walk-in Customer</strong></p>
+        <div id="invItemsPreview" class="mt-3 divide-y border-t border-b"></div>
+        <div class="flex justify-between font-extrabold text-sm mt-3">
+          <span>Grand Total</span>
+          <span id="invTotalPreview">0</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 gap-2 mt-3 no-print">
+      <button onclick="window.print()" class="py-2.5 rounded-xl bg-gray-100 text-gray-800 text-xs font-bold flex items-center justify-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i> Print</button>
+      <button onclick="shareInvoiceWhatsApp()" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs font-bold flex items-center justify-center gap-1"><i data-lucide="message-circle" class="w-3.5 h-3.5"></i> WhatsApp</button>
+      <button onclick="resetInvoice()" class="py-2.5 rounded-xl bg-red-50 text-red-600 text-xs font-bold">Clear</button>
+    </div>
+  </div>
+</div>
+
+<!-- Payroll & Attendance Modal -->
+<div id="payrollModal" class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50 no-print">
+  <div class="bg-white rounded-t-3xl w-full max-w-[480px] p-5 max-h-[85vh] overflow-y-auto">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-bold text-base">Payroll & Attendance</h2>
+      <button onclick="closeModal('payrollModal')" class="p-1.5 rounded-full bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
+    </div>
+    <div class="grid grid-cols-3 gap-2 mb-3">
+      <input id="staffName" type="text" placeholder="Staff Name" class="col-span-2 border rounded-xl px-3 py-2 text-sm outline-none" />
+      <input id="staffSalary" type="number" placeholder="Salary" class="border rounded-xl px-3 py-2 text-sm outline-none" />
+    </div>
+    <button onclick="addStaff()" class="w-full py-2 rounded-xl bg-emerald-600 text-white text-xs font-bold mb-4">+ Add Employee</button>
+    <div id="staffList" class="space-y-2"></div>
   </div>
 </div>
 
@@ -184,15 +385,18 @@
 
 <!-- Party Ledger Modal -->
 <div id="ledgerModal" class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50 no-print">
-  <div class="bg-white rounded-t-3xl w-full max-w-5xl p-5 max-h-[85vh] overflow-y-auto">
+  <div class="bg-white rounded-t-3xl w-full max-w-[480px] p-5 max-h-[85vh] overflow-y-auto">
     <div class="flex items-center justify-between mb-3">
       <div>
         <h2 id="ledgerTitle" class="font-bold text-base">Party</h2>
         <p id="ledgerBalance" class="text-sm font-bold text-gray-600">0</p>
       </div>
-      <div class="flex items-center gap-2">
-        <button onclick="sendWhatsAppReminder()" class="bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
+      <div class="flex items-center gap-1.5">
+        <button onclick="sendWhatsAppReminder()" class="bg-emerald-500 text-white px-2.5 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1">
           <i data-lucide="message-circle" class="w-3.5 h-3.5"></i> Remind
+        </button>
+        <button onclick="deleteParty(activePartyId)" class="bg-red-50 text-red-600 p-1.5 rounded-lg" title="Delete Party">
+          <i data-lucide="trash-2" class="w-4 h-4"></i>
         </button>
         <button onclick="closeModal('ledgerModal')" class="p-1.5 rounded-full bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
       </div>
@@ -211,9 +415,9 @@
   </div>
 </div>
 
-<!-- Quick Module Modal -->
+<!-- Quick Module Modal (Cashbook / Inventory / Expense) -->
 <div id="moduleModal" class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50 no-print">
-  <div class="bg-white rounded-t-3xl w-full max-w-5xl p-5 max-h-[80vh] overflow-y-auto">
+  <div class="bg-white rounded-t-3xl w-full max-w-[480px] p-5 max-h-[80vh] overflow-y-auto">
     <div class="flex items-center justify-between mb-3">
       <h2 id="moduleTitle" class="font-bold text-base">Module</h2>
       <button onclick="closeModal('moduleModal')" class="p-1.5 rounded-full bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
@@ -229,7 +433,7 @@
 
 <!-- AI Help Bot Modal -->
 <div id="aiModal" class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50 no-print">
-  <div class="bg-white rounded-t-3xl w-full max-w-5xl p-4 flex flex-col max-h-[80vh]">
+  <div class="bg-white rounded-t-3xl w-full max-w-[480px] p-4 flex flex-col max-h-[80vh]">
     <div class="flex items-center justify-between pb-3 border-b">
       <div class="flex items-center gap-2">
         <span class="w-8 h-8 rounded-full bg-gray-900 text-amber-400 flex items-center justify-center"><i data-lucide="bot" class="w-4 h-4"></i></span>
@@ -243,10 +447,9 @@
     <div id="aiChat" class="flex-1 overflow-y-auto py-3 space-y-2 text-xs"></div>
     <div class="flex flex-wrap gap-1.5 py-2 border-t">
       <button onclick="askAI('Total hisab')" class="bg-orange-50 text-orange-700 px-2.5 py-1 rounded-full text-[11px] font-semibold">Total Hisab</button>
+      <button onclick="askAI('Delete party')" class="bg-orange-50 text-orange-700 px-2.5 py-1 rounded-full text-[11px] font-semibold">Delete Party</button>
+      <button onclick="askAI('Free gift')" class="bg-orange-50 text-orange-700 px-2.5 py-1 rounded-full text-[11px] font-semibold">Free Gift</button>
       <button onclick="askAI('Backup data')" class="bg-orange-50 text-orange-700 px-2.5 py-1 rounded-full text-[11px] font-semibold">Backup</button>
-      <button onclick="askAI('PIN lock')" class="bg-orange-50 text-orange-700 px-2.5 py-1 rounded-full text-[11px] font-semibold">PIN Lock</button>
-      <button onclick="askAI('WhatsApp reminder')" class="bg-orange-50 text-orange-700 px-2.5 py-1 rounded-full text-[11px] font-semibold">WhatsApp</button>
-      <button onclick="askAI('PRO price')" class="bg-orange-50 text-orange-700 px-2.5 py-1 rounded-full text-[11px] font-semibold">PRO</button>
     </div>
     <form onsubmit="event.preventDefault(); askAI(document.getElementById('aiInput').value); document.getElementById('aiInput').value='';" class="flex gap-2">
       <input id="aiInput" type="text" placeholder="Ask in English / Urdu / Arabic..." class="flex-1 border rounded-xl px-3 py-2 text-sm outline-none focus:border-orange-500" />
@@ -264,45 +467,12 @@
     <p id="proPrice" class="text-2xl font-extrabold text-orange-600 mt-3">7.50 SAR / $1.99</p>
     <ul class="text-xs text-gray-700 text-start space-y-1.5 mt-4 bg-orange-50 p-3 rounded-xl">
       <li>✅ 100% Ad-Free Forever</li>
-      <li>✅ Unlimited Customers & Invoices</li>
+      <li>✅ Unlimited Customers & Smart Invoices</li>
+      <li>✅ Staff Payroll & Attendance</li>
       <li>✅ Priority Backup & PIN Security</li>
-      <li>✅ Lifetime Updates</li>
     </ul>
     <button onclick="activatePro()" class="w-full mt-4 py-2.5 rounded-xl bg-orange-600 text-white font-bold text-sm">Unlock Lifetime PRO</button>
     <button onclick="closeModal('proModal')" class="w-full mt-2 py-2 text-xs text-gray-500 font-semibold">Maybe Later</button>
-  </div>
-</div>
-
-<!-- Settings, Privacy Policy & Copyright Modal -->
-<div id="settingsModal" class="fixed inset-0 bg-black/50 hidden items-end justify-center z-50 no-print">
-  <div class="bg-white rounded-t-3xl w-full max-w-[480px] p-5 space-y-3 max-h-[85vh] overflow-y-auto">
-    <div class="flex items-center justify-between">
-      <h2 class="font-bold text-base">Settings & Legal</h2>
-      <button onclick="closeModal('settingsModal')" class="p-1.5 rounded-full bg-gray-100"><i data-lucide="x" class="w-4 h-4"></i></button>
-    </div>
-    <div class="space-y-2 text-sm">
-      <button onclick="setPin()" class="w-full flex items-center justify-between p-3 bg-gray-50 rounded-xl font-medium">
-        <span>🔒 Set / Change 4-Digit PIN Lock</span><i data-lucide="chevron-right" class="w-4 h-4 text-gray-400"></i>
-      </button>
-      <button onclick="exportJSON()" class="w-full flex items-center justify-between p-3 bg-gray-50 rounded-xl font-medium">
-        <span>💾 Export Backup (JSON / iCloud Drive)</span><i data-lucide="download" class="w-4 h-4 text-gray-400"></i>
-      </button>
-      <button onclick="exportCSV()" class="w-full flex items-center justify-between p-3 bg-gray-50 rounded-xl font-medium">
-        <span>📊 Export Excel / CSV</span><i data-lucide="file-spreadsheet" class="w-4 h-4 text-gray-400"></i>
-      </button>
-      <label class="w-full flex items-center justify-between p-3 bg-gray-50 rounded-xl font-medium cursor-pointer">
-        <span>📂 Restore Backup (JSON)</span>
-        <input type="file" accept=".json" onchange="importJSON(event)" class="hidden" />
-        <i data-lucide="upload" class="w-4 h-4 text-gray-400"></i>
-      </label>
-      <a href="privacy.html" target="_blank" class="w-full flex items-center justify-between p-3 bg-orange-50 text-orange-700 rounded-xl font-semibold">
-        <span>🛡️ Privacy Policy</span><i data-lucide="external-link" class="w-4 h-4"></i>
-      </a>
-    </div>
-    <p class="text-[11px] text-center text-gray-500 pt-3 border-t">
-      © 2026 Niaz Ullah - Web Design & Development. All Rights Reserved.<br />
-      Daily Hisab v1.0 • Global Offline-First Accounting
-    </p>
   </div>
 </div>
 
@@ -323,25 +493,48 @@
   };
   const PRICES = { SAR: '7.50 SAR', PKR: '550 PKR', USD: '$1.99', AED: '7.50 AED', INR: '₹149', BDT: '200 BDT', EUR: '€1.99', GBP: '£1.79' };
 
+  // مہینے کے ٹاپ 3 ونرز یہاں سے اپ ڈیٹ کریں
+  const dhTopWinners = [
+    { rank: "🥇", title: "پہلا انعام", name: "اعلان جلد ہوگا", prize: "موبائل بیلنس / گفٹ کارڈ" },
+    { rank: "🥈", title: "دوسرا انعام", name: "اعلان جلد ہوگا", prize: "شاپنگ واؤچر / ریچارج" },
+    { rank: "🥉", title: "تیسرا انعام", name: "اعلان جلد ہوگا", prize: "موبائل پیکج / PRO" }
+  ];
+
+  // Clean default state (No demo parties like Ali Traders / Al Noor Supply)
   let state = JSON.parse(localStorage.getItem(STORAGE_KEY)) || {
     lang: (navigator.language || 'en').startsWith('ur') ? 'ur' : (navigator.language || 'en').startsWith('ar') ? 'ar' : 'en',
     currency: 'SAR',
     hideBalance: false,
     isPro: false,
     pin: '',
-    parties: [
-      { id: 1, name: 'Ali Traders', phone: '966500000001', type: 'customer', txs: [{ type: 'gave', amount: 500, note: 'Invoice #101', date: new Date().toLocaleDateString() }] },
-      { id: 2, name: 'Al Noor Supply', phone: '966500000002', type: 'supplier', txs: [{ type: 'got', amount: 300, note: 'Stock', date: new Date().toLocaleDateString() }] }
-    ],
+    account: null,
+    parties: [],
+    staff: [],
     modules: { cashbook: [], inventory: [], invoices: [], payroll: [], expense: [] }
   };
+  if (!state.staff) state.staff = [];
+  if (!state.modules) state.modules = { cashbook: [], inventory: [], invoices: [], payroll: [], expense: [] };
 
   let activeTab = 'all';
   let activePartyId = null;
   let activeModule = 'cashbook';
+  let invoiceItems = [];
+  let invoiceColor = '#ea580c';
 
   function saveState() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
   function fmt(n) { return state.hideBalance ? '••••' : `${Number(n || 0).toLocaleString()} ${state.currency}`; }
+
+  function toggleDrawer(open) {
+    const overlay = document.getElementById('sideDrawerOverlay');
+    const panel = document.getElementById('sideDrawerPanel');
+    if (open) {
+      overlay.classList.remove('hidden');
+      setTimeout(() => panel.classList.remove('translate-x-full'), 10);
+    } else {
+      panel.classList.add('translate-x-full');
+      setTimeout(() => overlay.classList.add('hidden'), 220);
+    }
+  }
 
   function applyLang() {
     const t = I18N[state.lang] || I18N.en;
@@ -354,15 +547,35 @@
       const k = el.getAttribute('data-i18n');
       if (t[k]) el.textContent = t[k];
     });
-    if (state.isPro) {
-      document.getElementById('adBanner').classList.add('hidden');
-      document.getElementById('proBadgeText').textContent = 'PRO ✓';
+    if (state.account && state.account.name) {
+      document.getElementById('headerUserSubtitle').textContent = state.account.name;
+      document.getElementById('drawerUserEmail').textContent = `${state.account.name} (${state.account.contact})`;
+      document.getElementById('invBizName').textContent = state.account.name;
+    } else {
+      document.getElementById('headerUserSubtitle').textContent = t.subtitle;
+      document.getElementById('drawerUserEmail').textContent = 'Not logged in (Offline Mode)';
     }
+    if (state.isPro) document.getElementById('proBadgeText').textContent = 'PRO ✓';
   }
 
   function changeLanguage(l) { state.lang = l; saveState(); applyLang(); }
-  function changeCurrency(c) { state.currency = c; saveState(); applyLang(); renderParties(); }
+  function changeCurrency(c) { state.currency = c; saveState(); applyLang(); renderParties(); renderInvoice(); }
   function toggleHideBalance() { state.hideBalance = !state.hideBalance; saveState(); renderParties(); }
+
+  function saveAccount() {
+    const name = document.getElementById('accName').value.trim();
+    const contact = document.getElementById('accContact').value.trim();
+    if (!name || !contact) return alert('Please enter your name and email or mobile number.');
+    state.account = { name, contact };
+    saveState(); applyLang(); closeModal('loginModal');
+    alert('Account saved locally!');
+  }
+  function logoutAccount() {
+    state.account = null;
+    document.getElementById('accName').value = '';
+    document.getElementById('accContact').value = '';
+    saveState(); applyLang(); closeModal('loginModal');
+  }
 
   function partyBalance(p) {
     return (p.txs || []).reduce((sum, tx) => sum + (tx.type === 'got' ? Number(tx.amount) : -Number(tx.amount)), 0);
@@ -391,32 +604,69 @@
     const list = state.parties.filter(p => (activeTab === 'all' || p.type === activeTab) && p.name.toLowerCase().includes(q));
     const el = document.getElementById('partyList');
     if (!list.length) {
-      el.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-gray-400">No records found. Tap <strong>+ Add Party</strong> to start.</div>`;
+      el.innerHTML = `<div class="bg-white rounded-2xl p-6 text-center text-sm text-gray-400 border border-dashed border-gray-200">No records yet. Tap <strong>+ Add Party</strong> to start your khata.</div>`;
       return;
     }
     el.innerHTML = list.map(p => {
       const b = partyBalance(p);
       const col = b < 0 ? 'text-red-600' : b > 0 ? 'text-emerald-600' : 'text-gray-500';
       const lbl = b < 0 ? 'Payable' : b > 0 ? 'Receivable' : 'Settled';
-      return `<div onclick="openLedger(${p.id})" class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 flex items-center justify-between cursor-pointer active:scale-[0.99]">
-        <div class="flex items-center gap-3">
-          <div class="w-10 h-10 rounded-full bg-orange-100 text-orange-700 font-bold flex items-center justify-center">${p.name.charAt(0).toUpperCase()}</div>
-          <div>
-            <p class="font-bold text-sm text-gray-900">${p.name}</p>
-            <p class="text-[11px] text-gray-400 capitalize">${p.type} • ${(p.txs[p.txs.length - 1]?.date) || 'New'}</p>
+      const lastDate = (p.txs && p.txs[p.txs.length - 1]?.date) || 'New';
+      return `<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 flex items-center justify-between gap-2">
+        <div onclick="openLedger(${p.id})" class="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
+          <div class="w-10 h-10 rounded-full bg-orange-100 text-orange-700 font-bold flex items-center justify-center shrink-0">${p.name.charAt(0).toUpperCase()}</div>
+          <div class="min-w-0">
+            <p class="font-bold text-sm text-gray-900 truncate">${p.name}</p>
+            <p class="text-[11px] text-gray-400 capitalize">${p.type} • ${lastDate}</p>
           </div>
         </div>
-        <div class="text-end">
-          <p class="font-extrabold text-sm ${col}">${fmt(Math.abs(b))}</p>
-          <p class="text-[10px] text-gray-400">${lbl}</p>
+        <div class="flex items-center gap-2 shrink-0">
+          <div onclick="openLedger(${p.id})" class="text-end cursor-pointer">
+            <p class="font-extrabold text-sm ${col}">${fmt(Math.abs(b))}</p>
+            <p class="text-[10px] text-gray-400">${lbl}</p>
+          </div>
+          <button onclick="deleteParty(${p.id})" class="p-2 rounded-xl bg-red-50 text-red-600 hover:bg-red-100" title="Delete">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
         </div>
       </div>`;
     }).join('');
     lucide.createIcons();
   }
 
-  function openModal(id) { document.getElementById(id).classList.remove('hidden'); document.getElementById(id).classList.add('flex'); }
-  function closeModal(id) { document.getElementById(id).classList.add('hidden'); document.getElementById(id).classList.remove('flex'); }
+  function deleteParty(id) {
+    const p = state.parties.find(x => x.id === id);
+    if (!p) return;
+    if (confirm(`Delete "${p.name}" and all its entries?`)) {
+      state.parties = state.parties.filter(x => x.id !== id);
+      saveState();
+      closeModal('ledgerModal');
+      renderParties();
+    }
+  }
+
+  function clearDemoData() {
+    if (confirm('Delete ALL saved parties (including Ali Traders / Al Noor Supply)?')) {
+      state.parties = [];
+      saveState();
+      toggleDrawer(false);
+      renderParties();
+      alert('All parties cleared!');
+    }
+  }
+
+  function openModal(id) {
+    const m = document.getElementById(id);
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+    if (id === 'giftModal') initGiveaway();
+    lucide.createIcons();
+  }
+  function closeModal(id) {
+    const m = document.getElementById(id);
+    m.classList.add('hidden');
+    m.classList.remove('flex');
+  }
 
   function saveParty() {
     const name = document.getElementById('partyName').value.trim();
@@ -439,12 +689,26 @@
     document.getElementById('ledgerTitle').textContent = p.name;
     const b = partyBalance(p);
     document.getElementById('ledgerBalance').textContent = `${b < 0 ? 'Payable' : 'Receivable'}: ${fmt(Math.abs(b))}`;
-    document.getElementById('ledgerEntries').innerHTML = (p.txs || []).slice().reverse().map(tx => `
-      <div class="p-2.5 rounded-xl border border-gray-100 flex justify-between items-center text-xs bg-gray-50">
+    document.getElementById('ledgerEntries').innerHTML = (p.txs || []).slice().reverse().map((tx, revIdx) => {
+      const realIdx = p.txs.length - 1 - revIdx;
+      return `<div class="p-2.5 rounded-xl border border-gray-100 flex justify-between items-center text-xs bg-gray-50">
         <div><p class="font-semibold">${tx.note || (tx.type === 'gave' ? 'You Gave' : 'You Got')}</p><p class="text-[10px] text-gray-400">${tx.date}</p></div>
-        <span class="font-bold ${tx.type === 'gave' ? 'text-red-600' : 'text-emerald-600'}">${tx.type === 'gave' ? '-' : '+'} ${fmt(tx.amount)}</span>
-      </div>`).join('') || '<p class="text-xs text-gray-400 text-center py-4">No transactions yet</p>';
+        <div class="flex items-center gap-2">
+          <span class="font-bold ${tx.type === 'gave' ? 'text-red-600' : 'text-emerald-600'}">${tx.type === 'gave' ? '-' : '+'} ${fmt(tx.amount)}</span>
+          <button onclick="deleteTransaction(${p.id}, ${realIdx})" class="text-red-500 p-1" title="Delete entry"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+        </div>
+      </div>`;
+    }).join('') || '<p class="text-xs text-gray-400 text-center py-4">No transactions yet</p>';
     openModal('ledgerModal');
+  }
+
+  function deleteTransaction(partyId, txIndex) {
+    const p = state.parties.find(x => x.id === partyId);
+    if (!p) return;
+    if (confirm('Delete this entry?')) {
+      p.txs.splice(txIndex, 1);
+      saveState(); renderParties(); openLedger(partyId);
+    }
   }
 
   function addTransaction(type) {
@@ -467,15 +731,21 @@
     window.open(`https://wa.me/${(p.phone || '').replace(/\D/g, '')}?text=${msg}`, '_blank');
   }
 
+  // Cashbook / Inventory / Expense
   function openModule(name) {
     activeModule = name;
     document.getElementById('moduleTitle').textContent = name.toUpperCase();
     const items = state.modules[name] || [];
-    document.getElementById('moduleList').innerHTML = items.slice().reverse().map(i => `
-      <div class="p-2.5 bg-gray-50 rounded-xl flex justify-between text-xs">
+    document.getElementById('moduleList').innerHTML = items.slice().reverse().map((i, revIdx) => {
+      const realIdx = items.length - 1 - revIdx;
+      return `<div class="p-2.5 bg-gray-50 rounded-xl flex justify-between items-center text-xs">
         <span><strong>${i.desc}</strong> <span class="text-gray-400">(${i.date})</span></span>
-        <span class="font-bold text-orange-600">${fmt(i.amt)}</span>
-      </div>`).join('') || '<p class="text-xs text-gray-400 text-center py-3">No entries yet.</p>';
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-orange-600">${fmt(i.amt)}</span>
+          <button onclick="deleteModuleEntry('${name}', ${realIdx})" class="text-red-500 p-1"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        </div>
+      </div>`;
+    }).join('') || '<p class="text-xs text-gray-400 text-center py-3">No entries yet.</p>';
     openModal('moduleModal');
   }
 
@@ -488,7 +758,140 @@
     document.getElementById('modAmt').value = '';
     saveState(); openModule(activeModule);
   }
+  function deleteModuleEntry(name, idx) {
+    state.modules[name].splice(idx, 1);
+    saveState(); openModule(name);
+  }
 
+  // Smart Invoice
+  function openInvoiceModal() {
+    document.getElementById('invDate').textContent = new Date().toLocaleDateString();
+    renderInvoice();
+    openModal('invoiceModal');
+  }
+  function setInvoiceColor(c) {
+    invoiceColor = c;
+    document.getElementById('invHeaderBar').style.background = c;
+  }
+  function addInvoiceItem() {
+    const name = document.getElementById('invItemName').value.trim();
+    const qty = Number(document.getElementById('invItemQty').value || 1);
+    const price = Number(document.getElementById('invItemPrice').value || 0);
+    if (!name || price <= 0) return alert('Enter item name and price');
+    invoiceItems.push({ name, qty, price });
+    document.getElementById('invItemName').value = '';
+    document.getElementById('invItemQty').value = '1';
+    document.getElementById('invItemPrice').value = '';
+    renderInvoice();
+  }
+  function renderInvoice() {
+    const client = document.getElementById('invClient').value.trim() || 'Walk-in Customer';
+    document.getElementById('invClientPreview').textContent = client;
+    let total = 0;
+    document.getElementById('invItemsPreview').innerHTML = invoiceItems.map((it, idx) => {
+      const sub = it.qty * it.price;
+      total += sub;
+      return `<div class="py-1.5 flex justify-between items-center">
+        <span>${it.name} × ${it.qty}</span>
+        <span class="font-semibold">${fmt(sub)} <button onclick="invoiceItems.splice(${idx},1);renderInvoice()" class="text-red-500 ms-1 no-print">×</button></span>
+      </div>`;
+    }).join('') || '<p class="py-2 text-gray-400 text-center">No items added</p>';
+    document.getElementById('invTotalPreview').textContent = fmt(total);
+  }
+  function resetInvoice() {
+    invoiceItems = [];
+    document.getElementById('invClient').value = '';
+    renderInvoice();
+  }
+  function shareInvoiceWhatsApp() {
+    const client = document.getElementById('invClient').value.trim() || 'Customer';
+    const lines = invoiceItems.map(i => `• ${i.name} x${i.qty} = ${i.qty * i.price} ${state.currency}`).join('\n');
+    const total = invoiceItems.reduce((s, i) => s + i.qty * i.price, 0);
+    const msg = encodeURIComponent(`INVOICE (Daily Hisab)\nClient: ${client}\n${lines}\n\nGrand Total: ${total} ${state.currency}`);
+    window.open(`https://wa.me/?text=${msg}`, '_blank');
+  }
+
+  // Payroll & Attendance
+  function openPayrollModal() { renderStaff(); openModal('payrollModal'); }
+  function addStaff() {
+    const name = document.getElementById('staffName').value.trim();
+    const salary = Number(document.getElementById('staffSalary').value || 0);
+    if (!name) return alert('Enter staff name');
+    state.staff.push({ id: Date.now(), name, salary, status: 'Present' });
+    document.getElementById('staffName').value = '';
+    document.getElementById('staffSalary').value = '';
+    saveState(); renderStaff();
+  }
+  function toggleStaffStatus(id) {
+    const s = state.staff.find(x => x.id === id);
+    if (s) { s.status = s.status === 'Present' ? 'Absent' : 'Present'; saveState(); renderStaff(); }
+  }
+  function deleteStaff(id) {
+    if (confirm('Remove employee?')) {
+      state.staff = state.staff.filter(x => x.id !== id);
+      saveState(); renderStaff();
+    }
+  }
+  function renderStaff() {
+    const el = document.getElementById('staffList');
+    if (!state.staff.length) {
+      el.innerHTML = '<p class="text-xs text-gray-400 text-center py-4">No employees added yet.</p>';
+      return;
+    }
+    el.innerHTML = state.staff.map(s => `
+      <div class="p-3 bg-gray-50 rounded-xl flex items-center justify-between text-xs">
+        <div>
+          <p class="font-bold text-gray-900">${s.name}</p>
+          <p class="text-gray-500">Salary: ${fmt(s.salary)}</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleStaffStatus(${s.id})" class="px-2.5 py-1 rounded-lg font-bold ${s.status === 'Present' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700'}">${s.status}</button>
+          <button onclick="deleteStaff(${s.id})" class="text-red-500 p-1"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+        </div>
+      </div>`).join('');
+    lucide.createIcons();
+  }
+
+  // Giveaway & Top 3 Winners
+  function initGiveaway() {
+    const box = document.getElementById('dhWinnersList');
+    if (box) {
+      box.innerHTML = dhTopWinners.map(w => `
+        <div class="flex items-center justify-between text-xs pb-2 border-b border-dashed border-orange-200 last:border-0 last:pb-0">
+          <span class="font-bold text-gray-900">${w.rank} ${w.title}: ${w.name}</span>
+          <span class="bg-white border border-orange-200 text-orange-700 font-bold text-[10px] px-2 py-0.5 rounded-full">${w.prize}</span>
+        </div>`).join('');
+    }
+    const now = new Date();
+    const monthKey = `dh_active_days_${now.getFullYear()}_${now.getMonth() + 1}`;
+    const todayStr = now.toISOString().split('T')[0];
+    let activeDays = JSON.parse(localStorage.getItem(monthKey) || '[]');
+    if (!activeDays.includes(todayStr)) {
+      activeDays.push(todayStr);
+      localStorage.setItem(monthKey, JSON.stringify(activeDays));
+    }
+    const count = Math.min(activeDays.length, 7);
+    const percent = Math.round((count / 7) * 100);
+    const txt = count >= 7 ? '🎉 مبارک ہو! آپ قرعہ اندازی میں شامل ہیں' : `${count} / 7 دن مکمل`;
+    const textEl = document.getElementById('dhDaysText');
+    const barEl = document.getElementById('dhDaysBar');
+    const miniEl = document.getElementById('miniGiftProgress');
+    if (textEl) textEl.textContent = txt;
+    if (barEl) barEl.style.width = `${percent}%`;
+    if (miniEl) miniEl.textContent = `100% Free • ${count}/7 active days this month`;
+  }
+
+  function shareDailyHisab() {
+    const shareText = "میں اپنا روزانہ کا حساب کتاب Daily Hisab ایپ پر رکھتا ہوں۔ بالکل آسان اور مفت ایپ ہے—آپ بھی آزمائیں!";
+    const shareUrl = window.location.origin;
+    if (navigator.share) {
+      navigator.share({ title: 'Daily Hisab', text: shareText, url: shareUrl }).catch(() => {});
+    } else {
+      window.open(`https://wa.me/?text=${encodeURIComponent(shareText + ' ' + shareUrl)}`, '_blank');
+    }
+  }
+
+  // AI Bot
   function askAI(q) {
     if (!q || !q.trim()) return;
     const chat = document.getElementById('aiChat');
@@ -496,12 +899,12 @@
     const ql = q.toLowerCase();
     let totalPay = 0, totalRec = 0;
     state.parties.forEach(p => { const b = partyBalance(p); if (b < 0) totalPay += Math.abs(b); else totalRec += b; });
-    let ans = 'I can help with Total Hisab, PIN Lock, Backup (JSON/CSV), WhatsApp Reminders, Currency change, and PRO upgrade.';
+    let ans = 'I can help with Total Hisab, Delete Party, Free Gift, PIN Lock, Invoices, Payroll, and Backup (JSON/CSV).';
     if (ql.includes('total') || ql.includes('hisab')) ans = `Live Summary: You have ${state.parties.length} parties. Total Payables: ${fmt(totalPay)} | Total Receivables: ${fmt(totalRec)}.`;
-    else if (ql.includes('backup') || ql.includes('icloud') || ql.includes('export')) ans = 'Open Settings (top right) → tap "Export Backup (JSON)" to save on your device or iCloud Drive, or "Export Excel / CSV".';
-    else if (ql.includes('pin') || ql.includes('lock')) ans = 'Open Settings → "Set / Change 4-Digit PIN Lock" to secure your Daily Hisab app.';
-    else if (ql.includes('whatsapp') || ql.includes('remind')) ans = 'Tap any customer/supplier → tap the green "Remind" button to send their balance directly on WhatsApp.';
-    else if (ql.includes('pro') || ql.includes('price') || ql.includes('ad')) ans = `Lifetime PRO is a one-time payment of ${PRICES[state.currency] || '$1.99'} (no monthly fee) and removes all ads forever.`;
+    else if (ql.includes('delete') || ql.includes('remove')) ans = 'Tap the red trash (🗑️) icon next to any party card, or open Menu (☰) → "Clear Demo / Old Parties".';
+    else if (ql.includes('gift') || ql.includes('winner')) ans = 'Tap the 🎁 icon at the top to view Monthly Free Gift prizes and the Top 3 Winners.';
+    else if (ql.includes('backup') || ql.includes('export')) ans = 'Open Menu (☰) → "Export Backup (JSON)" or "Export Excel / CSV".';
+    else if (ql.includes('pin') || ql.includes('lock')) ans = 'Open Menu (☰) → "Set / Change 4-Digit PIN".';
     chat.innerHTML += `<div class="bg-gray-100 text-gray-800 p-2.5 rounded-xl me-auto max-w-[85%]">${ans}</div>`;
     chat.scrollTop = chat.scrollHeight;
   }
@@ -533,6 +936,7 @@
 
   applyLang();
   renderParties();
+  initGiveaway();
   lucide.createIcons();
   if (state.pin) {
     document.getElementById('pinScreen').classList.remove('hidden');
